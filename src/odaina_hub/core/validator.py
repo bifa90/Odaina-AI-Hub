@@ -76,10 +76,18 @@ def validate_plan(plan, adapter) -> list[dict]:
     supported = adapter.supported_actions
     registry = getattr(adapter, "registry", None)
     steps = plan.get("steps", []) if isinstance(plan, dict) else []
+    if not isinstance(steps, list):
+        return findings
     for i, step in enumerate(steps):
-        for j, action in enumerate(step.get("actions", [])):
+        if not isinstance(step, dict) or not isinstance(step.get("actions"), list):
+            continue
+        for j, action in enumerate(step["actions"]):
+            if not isinstance(action, dict):
+                continue
             where = f"step {i + 1}, action {j + 1}"
             name = action.get("action")
+            if not isinstance(name, str) or not name.strip():
+                continue  # Structural validation reports this separately.
             if name not in supported:
                 findings.append(
                     _finding(
@@ -92,7 +100,7 @@ def validate_plan(plan, adapter) -> list[dict]:
                 continue
             required = registry.required_params(name) if registry else ()
             for param in required:
-                if param not in action:
+                if param not in action or action[param] is None or action[param] == "":
                     findings.append(
                         _finding(
                             CRITICAL,

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 
 from .executor import execute_step
-from .parser import parse_plan
-from .schema import PlanSchemaError
-from .validator import has_critical, validate_plan, validate_script
+from .parser import parse_json
+from .schema import PlanSchemaError, validate_plan as validate_schema
+from .validator import has_critical, validate_plan
 
 
 class Workflow:
@@ -40,20 +41,33 @@ class Workflow:
         if require_plan and (not isinstance(plan_text, str) or not plan_text.strip()):
             findings.append({"severity": "critical", "line": 0,
                              "message": "PLAN is empty.", "hint": "Paste the human-readable PLAN."})
+        text = script_text
+        if isinstance(text, str):
+            text, removed = re.subn(r"\A\s*SCRIPT\s*:\s*", "", text, count=1, flags=re.IGNORECASE)
+            if removed:
+                findings.append({"severity": "info", "line": 0,
+                                 "message": "Removed the leading SCRIPT: label for JSON validation.",
+                                 "hint": "The inserted snapshot contains only the parsed JSON."})
+        parsed_ok = False
         try:
-            parsed = parse_plan(script_text)
+            parsed = parse_json(text)
+            parsed_ok = True
         except PlanSchemaError as exc:
             findings.append({"severity": "critical", "line": 0, "message": str(exc),
-                             "hint": "Paste a JSON object with steps and actions."})
+                             "hint": "Fix the JSON syntax first; other checks require valid JSON."})
             parsed = None
-        if parsed is not None:
+        if parsed_ok:
+            findings.extend({"severity": "critical", "line": 0, "message": message,
+                             "hint": "Correct this structural issue and validate again."}
+                            for message in validate_schema(parsed))
             findings.extend(validate_plan(parsed, self.adapter))
-            findings.extend(validate_script(script_text, self.adapter))
-            for i, step in enumerate(parsed["steps"]):
-                if not step["actions"]:
-                    findings.append({"severity": "critical", "line": 0,
-                                     "message": f"Step {i + 1} has no actions.",
-                                     "hint": "Add an action or remove the empty step."})
+            steps = parsed.get("steps") if isinstance(parsed, dict) else None
+            if isinstance(steps, list):
+                for i, step in enumerate(steps):
+                    if isinstance(step, dict) and step.get("actions") == []:
+                        findings.append({"severity": "critical", "line": 0,
+                                         "message": f"Step {i + 1} has no actions.",
+                                         "hint": "Add an action or remove the empty step."})
         self.report.info("VALIDATION", "Validation completed", {
             "critical": sum(f["severity"] == "critical" for f in findings),
             "warning": sum(f["severity"] == "warning" for f in findings),

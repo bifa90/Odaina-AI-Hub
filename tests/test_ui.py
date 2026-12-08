@@ -29,11 +29,12 @@ def test_ui_validation_invalidation_and_execution(tmp_path, monkeypatch):
     window._generate()
     assert "SCRIPT" in window.prompt.toPlainText()
     assert not hasattr(window, "plan_text")
-    window.script_text.setPlainText(json.dumps({"steps": [{"title": "Seat", "actions": [
+    window.script_text.setPlainText("SCRIPT:\n" + json.dumps({"steps": [{"title": "Seat", "actions": [
         {"action": "create_primitive", "primitive": "box", "name": "Seat"}
     ]}]}))
     window._validate()
     assert window.insert_button.isEnabled()
+    assert "Removed the leading SCRIPT" in window.findings.toPlainText()
     window._insert()
     assert window.tree.topLevelItemCount() == 1
     from odaina_hub.ui.qt import QtCore

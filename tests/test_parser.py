@@ -32,3 +32,8 @@ def test_parse_rejects_too_many_steps():
     steps = [{"title": f"S{i}", "actions": []} for i in range(201)]
     with pytest.raises(PlanSchemaError):
         parse_plan({"steps": steps})
+
+
+def test_parse_rejects_duplicate_keys():
+    with pytest.raises(PlanSchemaError, match="Duplicate JSON key"):
+        parse_plan('{"steps": [], "steps": []}')

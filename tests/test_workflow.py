@@ -99,3 +99,61 @@ def test_script_only_still_blocks_invalid_json(workflow):
     assert any(f["severity"] == "critical" for f in workflow.check_script("bad"))
     with pytest.raises(RuntimeError):
         workflow.insert()
+
+
+def test_script_label_is_removed_with_visible_notice(workflow):
+    findings = workflow.check_script("  SCRIPT:\n" + script())
+    assert not any(f["severity"] == "critical" for f in findings)
+    assert any(f["severity"] == "info" and "SCRIPT:" in f["message"] for f in findings)
+    assert workflow.insert()["steps"][0]["actions"][0]["name"] == "Seat"
+
+
+def test_multiple_structural_and_action_errors_are_reported_together(workflow):
+    data = {"steps": [
+        {"title": "", "actions": [
+            {"action": "does_not_exist"},
+            {"action": "assign_material", "object": "Seat"},
+            {"action": "create_primitive", "name": "A", "location": [1, 2]},
+            {"action": "create_primitive", "name": None},
+        ]},
+        {"title": "Empty", "actions": []},
+        "bad step",
+    ]}
+    findings = workflow.check_script(json.dumps(data))
+    messages = "\n".join(f["message"] for f in findings)
+    for text in ("non-empty 'title'", "does_not_exist", "material", "location", "name", "no actions", "must be an object"):
+        assert text in messages
+    with pytest.raises(RuntimeError):
+        workflow.insert()
+
+
+def test_json_syntax_failure_blocks_deeper_checks(workflow):
+    findings = workflow.check_script('SCRIPT: {"steps": [')
+    assert any("Fix the JSON syntax first" in f["hint"] for f in findings)
+    with pytest.raises(RuntimeError):
+        workflow.insert()
+
+
+def test_label_does_not_allow_additional_prose_or_duplicate_keys(workflow):
+    for text in ("SCRIPT: " + script() + " extra", "Note: " + script(),
+                 'SCRIPT: {"steps":[], "steps":[]}'):
+        assert any(f["severity"] == "critical" for f in workflow.check_script(text))
+        with pytest.raises(RuntimeError):
+            workflow.insert()
+
+
+def test_json_brackets_in_metadata_are_not_a_syntax_error(workflow):
+    data = json.loads(script())
+    data["meta"] = {"note": "unmatched ( in explanatory text"}
+    assert not any(f["severity"] == "critical" for f in workflow.check_script(json.dumps(data)))
+
+
+def test_malformed_action_types_and_nonfinite_fields_are_reported_without_crash(workflow):
+    text = '{"steps":[{"title":"One","actions":[{"action": [], "name": 42}, {"action":"create_primitive", "name":"A", "location":[1e999,0,0]}]}]}'
+    findings = workflow.check_script(text)
+    messages = "\n".join(f["message"] for f in findings)
+    assert "missing 'action'" in messages
+    assert "must be a text name" in messages
+    assert "location" in messages
+    with pytest.raises(RuntimeError):
+        workflow.insert()
