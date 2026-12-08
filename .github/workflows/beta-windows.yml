@@ -1,0 +1,46 @@
+name: Windows experimental installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'arena/**'
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Test
+        run: |
+          python -c "from PySide6 import QtWidgets"
+          python -m pytest -q -rs
+      - name: Prepare selected adapter and skill pack
+        run: python scripts/build_max_payload.py
+      - name: Install NSIS if absent
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Build unsigned per-user installer
+        shell: pwsh
+        working-directory: installer/max
+        run: |
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Odaina-0.1.0r1-Max-unsigned-experimental
+          path: build/Odaina-AI-Hub-0.1.0r1-Setup.exe
+          if-no-files-found: error
+          retention-days: 14

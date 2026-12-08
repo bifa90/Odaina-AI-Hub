@@ -1,0 +1,46 @@
+"""Test the Qt workflow using the mock adapter, not a real Max scene."""
+
+import json
+import os
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+try:
+    from odaina_hub.ui.qt import QtWidgets
+except ImportError:
+    QtWidgets = None
+
+pytestmark = pytest.mark.skipif(QtWidgets is None, reason="Qt runtime libraries unavailable")
+
+
+def test_ui_validation_invalidation_and_execution(tmp_path, monkeypatch):
+    from odaina_hub.adapters.max_adapter import MaxAdapter
+    from odaina_hub.core.report import ReportManager
+    from odaina_hub.ui.app import HubWindow
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    report = ReportManager(reports_dir=tmp_path / "logs", stats_file=tmp_path / "stats.json")
+    adapter = MaxAdapter(mock_mode=True)
+    window = HubWindow(adapter, report=report)
+    window.request.setPlainText("Create a seat")
+    window._generate()
+    assert "SCRIPT" in window.prompt.toPlainText()
+    window.plan_text.setPlainText("Create a seat")
+    window.script_text.setPlainText(json.dumps({"steps": [{"title": "Seat", "actions": [
+        {"action": "create_primitive", "primitive": "box", "name": "Seat"}
+    ]}]}))
+    window._validate()
+    assert window.insert_button.isEnabled()
+    window._insert()
+    assert window.tree.topLevelItemCount() == 1
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question", lambda *args: QtWidgets.QMessageBox.Yes)
+    window._run("next")
+    assert "Seat" in adapter._scene
+    assert window.workflow.completed == {0}
+    window.script_text.setPlainText("{}")
+    assert not window.insert_button.isEnabled()
+    assert window.tree.topLevelItemCount() == 0
+    window.close()
+    assert report.session_json.exists()
+    assert app is not None
