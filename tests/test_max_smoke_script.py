@@ -11,7 +11,7 @@ def test_batch_smoke_reports_failure_to_explicit_file(tmp_path, monkeypatch, cap
     result = tmp_path / "result.txt"
     runtime = SimpleNamespace(selection=[], clearSelection=lambda: None)
     monkeypatch.setitem(__import__("sys").modules, "pymxs", SimpleNamespace(runtime=runtime))
-    monkeypatch.setattr(max_adapter, "MaxAdapter", lambda: (_ for _ in ()).throw(RuntimeError("test error")))
+    monkeypatch.setattr(max_adapter, "MaxAdapter", lambda **kwargs: (_ for _ in ()).throw(RuntimeError("test error")))
     monkeypatch.setenv("ODAINA_SMOKE_RESULT", str(result))
     runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "max_m3_smoke.py"))
     assert result.read_text(encoding="utf-8").startswith("FAIL:")

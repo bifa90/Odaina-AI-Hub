@@ -269,3 +269,24 @@ def test_set_transform_restores_position_after_rotation():
     assert (node.pos.x, node.pos.y, node.pos.z) == (4, 5, 6)
     adapter.rotate_object({"object": "Box", "delta": [0, 0, 1]})
     assert (node.pos.x, node.pos.y, node.pos.z) == (4, 5, 6)
+
+
+def test_explicit_real_mode_fails_without_runtime(monkeypatch):
+    import pytest
+    from odaina_hub.adapters import max_adapter
+
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: None)
+    with pytest.raises(RuntimeError, match="real execution requires pymxs"):
+        MaxAdapter(mock_mode=False)
+    assert MaxAdapter(mock_mode=True)._mock
+    assert MaxAdapter()._mock  # Legacy automatic fallback remains available.
+
+
+def test_explicit_real_mode_uses_detected_runtime(monkeypatch):
+    from odaina_hub.adapters import max_adapter
+
+    runtime = object()
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: runtime)
+    adapter = MaxAdapter(mock_mode=False)
+    assert not adapter._mock
+    assert adapter._rt is runtime

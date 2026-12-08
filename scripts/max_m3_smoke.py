@@ -22,9 +22,7 @@ def main():
         previous_selection = list(rt.selection)
         from odaina_hub.adapters.max_adapter import MaxAdapter
 
-        adapter = MaxAdapter()
-        if adapter._mock:
-            raise RuntimeError("pymxs was not detected; the real adapter is required.")
+        adapter = MaxAdapter(mock_mode=False)
         prefix = "Odaina_M3_Test_" + uuid.uuid4().hex[:8]
         box_name = prefix + "_A"
         result = adapter.execute({

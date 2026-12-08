@@ -3,7 +3,8 @@
 Ports the original single-program tool's actions to the BaseAdapter
 interface. When pymxs is unavailable (CI, demos, tests) the adapter runs in
 Mock Mode: handlers operate on an in-memory scene so a dummy object can be
-created without opening 3ds Max.
+created without opening 3ds Max. Use mock_mode=False to require the real
+runtime and fail instead of silently falling back.
 """
 
 from __future__ import annotations
@@ -40,6 +41,11 @@ class MaxAdapter(
         self._scene: dict[str, dict] = {}
         self._materials: dict[str, dict] = {}
         rt = _detect_rt()
+        if mock_mode is False and rt is None:
+            raise RuntimeError(
+                "3ds Max runtime is unavailable; real execution requires pymxs inside "
+                "3ds Max. Run the Max bootstrap inside 3ds Max and retry."
+            )
         self._mock = bool(mock_mode) or rt is None
         self._rt = None if self._mock else rt
         super().__init__()
