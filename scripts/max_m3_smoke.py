@@ -1,0 +1,66 @@
+"""Run an isolated M3 smoke test from 3ds Max's Run Script dialog."""
+
+from __future__ import annotations
+
+import json
+import sys
+import traceback
+import uuid
+from pathlib import Path
+
+from pymxs import runtime as rt
+
+
+def main():
+    src = str(Path(__file__).resolve().parent.parent / "src")
+    sys.path.insert(0, src)
+    created = []
+    previous_selection = list(rt.selection)
+    outcome = ""
+    try:
+        from odaina_hub.adapters.max_adapter import MaxAdapter
+
+        adapter = MaxAdapter()
+        if adapter._mock:
+            raise RuntimeError("pymxs was not detected; the real adapter is required.")
+        prefix = "Odaina_M3_Test_" + uuid.uuid4().hex[:8]
+        box = rt.Box(name=prefix + "_A", width=10, length=10, height=10)
+        created.append(box)
+        copy = rt.instance(box)
+        created.append(copy)
+        copy.name = prefix + "_B"
+        copy.pos = rt.Point3(25, 0, 0)
+        rt.select(rt.Array(*created))
+        inventory = adapter.inventory(scope="selection", limit=300)
+        if inventory["total"] != 2 or inventory["returned"] != 1:
+            raise AssertionError(f"Expected two nodes grouped once: {inventory!r}")
+        item = inventory["objects"][0]
+        names = {entry["name"] for entry in item.get("instances", [])}
+        if item["instance_count"] != 2 or names != {str(box.name), str(copy.name)}:
+            raise AssertionError(f"Instance count or names are incorrect: {item!r}")
+        outcome = "PASS: real 3ds Max selection and instance inventory\n\n" + json.dumps(
+            inventory, ensure_ascii=False, indent=2
+        )
+    except Exception:
+        outcome = "FAIL: 3ds Max M3 smoke test\n\n" + traceback.format_exc()
+    finally:
+        cleanup_errors = []
+        for obj in reversed(created):
+            try:
+                rt.delete(obj)
+            except Exception as exc:
+                cleanup_errors.append(str(exc))
+        try:
+            rt.clearSelection()
+            if previous_selection:
+                rt.select(rt.Array(*previous_selection))
+        except Exception as exc:
+            cleanup_errors.append(str(exc))
+        if cleanup_errors:
+            outcome += "\n\nCleanup errors: " + "; ".join(cleanup_errors)
+        if src in sys.path:
+            sys.path.remove(src)
+    rt.messageBox(outcome, title="Odaina M3 Smoke Test")
+
+
+main()
