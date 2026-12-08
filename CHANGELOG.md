@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sections, per-program refusal instruction, verbatim modify instruction,
   and the 30k-char `SKILL_PACK` limit.
 - Tests for the core, the mock adapter, the 3ds Max adapter and the skills
-  loader (71 passing).
+  loader (73 passing).
 - Project logo (`docs/assets/logo.svg`) in the README.
 
 ## [0.01.0] - 2026-12-08

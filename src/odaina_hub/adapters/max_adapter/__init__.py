@@ -182,7 +182,14 @@ class MaxAdapter(
                 nodes = list(rt.selection)
             elif isinstance(scope, str) and scope.startswith("layer:"):
                 layer = rt.LayerManager.getLayerFromName(scope.split(":", 1)[1])
-                nodes = list(layer.nodes) if layer is not None else []
+                if layer is None:
+                    raise ValueError("Layer does not exist")
+                from pymxs import byref
+
+                success, layer_nodes = layer.nodes(byref(None))
+                if not success:
+                    raise RuntimeError("Layer node query failed")
+                nodes = list(layer_nodes) if layer_nodes is not None else []
             else:
                 nodes = list(rt.objects)
         except Exception as exc:

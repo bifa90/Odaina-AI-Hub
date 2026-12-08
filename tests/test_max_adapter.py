@@ -169,3 +169,33 @@ def test_inventory_fails_closed_when_instance_check_fails(monkeypatch):
     monkeypatch.setattr(adapter, "_describe_node", lambda rt, node: {"name": "A"})
     with pytest.raises(RuntimeError, match="Could not identify scene instances"):
         adapter.inventory(scope="scene")
+
+
+def test_real_layer_inventory_uses_byref_query(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from odaina_hub.adapters import max_adapter
+
+    calls = []
+    node = SimpleNamespace(name="Box")
+    layer = SimpleNamespace(nodes=lambda ref: (calls.append(ref) or (True, [node])))
+    rt = SimpleNamespace(LayerManager=SimpleNamespace(getLayerFromName=lambda name: layer))
+    monkeypatch.setitem(sys.modules, "pymxs", SimpleNamespace(byref=lambda value: "reference"))
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: rt)
+    adapter = MaxAdapter()
+    monkeypatch.setattr(adapter, "_describe_node", lambda rt, obj: {"name": obj.name})
+    result = adapter.inventory(scope="layer:Walls")
+    assert calls == ["reference"]
+    assert result["total"] == 1
+    assert result["objects"][0]["name"] == "Box"
+
+
+def test_missing_layer_is_not_reported_as_empty(monkeypatch):
+    import pytest
+    from types import SimpleNamespace
+    from odaina_hub.adapters import max_adapter
+
+    rt = SimpleNamespace(LayerManager=SimpleNamespace(getLayerFromName=lambda name: None))
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: rt)
+    with pytest.raises(RuntimeError, match="Could not read inventory scope"):
+        MaxAdapter().inventory(scope="layer:missing")
