@@ -215,3 +215,25 @@ def test_real_unknown_primitive_does_not_create_a_box(monkeypatch):
     result = adapter.execute({"action": "create_primitive", "primitive": "typo", "name": "Test"})
     assert result.startswith("SKIP: unsupported primitive")
     assert calls == []
+
+
+def test_inventory_converts_quaternion_to_euler_radians():
+    from types import SimpleNamespace
+
+    vector = SimpleNamespace(x=1.12345, y=2, z=3)
+    node = SimpleNamespace(name="Box", pos=vector, rotation=object(), scale=vector,
+                           parent=None, material=None, layer=SimpleNamespace(name="0"))
+    rt = SimpleNamespace(quatToEuler=lambda q: SimpleNamespace(x=90, y=0, z=180),
+                         classOf=lambda node: "Box")
+    result = MaxAdapter(mock_mode=True)._describe_node(rt, node)
+    assert result["transform"]["rotation"] == [1.571, 0.0, 3.142]
+    assert result["transform"]["position"] == [1.123, 2.0, 3.0]
+
+
+def test_inventory_does_not_invent_unreadable_transforms():
+    from types import SimpleNamespace
+
+    node = SimpleNamespace(name="Box", parent=None, material=None, layer=None)
+    rt = SimpleNamespace(classOf=lambda node: "Box")
+    result = MaxAdapter(mock_mode=True)._describe_node(rt, node)
+    assert result["transform"] == {"position": None, "rotation": None, "scale": None}

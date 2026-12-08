@@ -40,6 +40,10 @@ def main():
         created.append(copy)
         copy.name = prefix + "_B"
         copy.pos = rt.Point3(25, 0, 0)
+        result = adapter.execute({"action": "set_transform", "object": str(copy.name),
+                                  "rotation": [0, 0, 1.5707963267948966]})
+        if result != str(copy.name):
+            raise RuntimeError(f"Adapter could not rotate the test instance: {result!r}")
         rt.select(rt.Array(*created))
         inventory = adapter.inventory(scope="selection", limit=300)
         if inventory["total"] != 2 or inventory["returned"] != 1:
@@ -48,6 +52,10 @@ def main():
         names = {entry["name"] for entry in item.get("instances", [])}
         if item["instance_count"] != 2 or names != {str(box.name), str(copy.name)}:
             raise AssertionError(f"Instance count or names are incorrect: {item!r}")
+        rotated = next(entry for entry in item["instances"] if entry["name"] == str(copy.name))
+        rotation = rotated["transform"]["rotation"]
+        if rotation is None or abs(rotation[2] - 1.571) > 0.01:
+            raise AssertionError(f"Expected a 90-degree Z rotation in radians: {rotation!r}")
         outcome = "PASS: real 3ds Max selection and instance inventory\n\n" + json.dumps(
             inventory, ensure_ascii=False, indent=2
         )

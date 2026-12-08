@@ -8,6 +8,8 @@ created without opening 3ds Max.
 
 from __future__ import annotations
 
+import math
+
 from ..base import BaseAdapter
 from .geometry import GeometryMixin
 from .materials import MaterialMixin
@@ -255,15 +257,16 @@ class MaxAdapter(
         try:
             pos = self._r3([obj.pos.x, obj.pos.y, obj.pos.z])
         except Exception:
-            pos = [0.0, 0.0, 0.0]
+            pos = None
         try:
-            rot = self._r3([obj.rotation.x, obj.rotation.y, obj.rotation.z])
+            euler = rt.quatToEuler(obj.rotation)
+            rot = self._r3([math.radians(euler.x), math.radians(euler.y), math.radians(euler.z)])
         except Exception:
-            rot = [0.0, 0.0, 0.0]
+            rot = None
         try:
             scl = self._r3([obj.scale.x, obj.scale.y, obj.scale.z])
         except Exception:
-            scl = [1.0, 1.0, 1.0]
+            scl = None
         try:
             bb_min, bb_max = rt.NodeGetBoundingBox(obj, rt.Matrix3(1))
             bbox = {
