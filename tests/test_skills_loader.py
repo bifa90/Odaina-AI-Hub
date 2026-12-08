@@ -87,3 +87,15 @@ def test_refusal_instruction_is_program_specific():
 def test_modify_instruction_matches_prompt_builder():
     loader = SkillsLoader()
     assert loader.build_modify_instruction() == MODIFY_INSTRUCTION
+
+
+def test_online_also_rejects_oversized_pack(tmp_path):
+    loader = SkillsLoader(skills_root=_make_skills(tmp_path, pack="x" * (MAX_PACK_CHARS + 1)))
+    with pytest.raises(ValueError, match="compress the pack below 30k chars"):
+        loader.build_knowledge_section("max", "online")
+
+
+def test_program_cannot_escape_skills_root(tmp_path):
+    loader = SkillsLoader(skills_root=tmp_path)
+    with pytest.raises(ValueError, match="program identifier"):
+        loader.build_knowledge_section("../private", "offline")

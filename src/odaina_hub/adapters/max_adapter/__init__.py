@@ -157,6 +157,23 @@ class MaxAdapter(
         )
 
     def inventory(self, scope="selection", limit=300, max_depth=5, summary_only=False):
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 300:
+            raise ValueError(
+                f"Inventory limit {limit!r} is invalid; expected 1–300 objects. "
+                "Choose a limit within that range."
+            )
+        if scope not in ("selection", "scene") and not (
+            isinstance(scope, str) and scope.startswith("layer:") and scope[6:]
+        ):
+            raise ValueError(
+                f"Inventory scope {scope!r} is invalid; expected selection, scene or "
+                "layer:<name>. Choose an explicit scope."
+            )
+        if self._mock and scope != "scene":
+            raise ValueError(
+                f"Mock inventory cannot inspect {scope!r}; expected scene scope. "
+                "Use scope='scene' or run in 3ds Max."
+            )
         if self._mock:
             return self._mock_inventory(scope, limit, summary_only)
         rt = self._rt

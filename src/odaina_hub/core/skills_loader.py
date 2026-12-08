@@ -40,6 +40,15 @@ class SkillsLoader:
                 f"Unknown connectivity '{online}'. Expected 'online', 'offline', "
                 "or 'unknown' — choose the internet status before building knowledge."
             )
+        if not isinstance(program, str) or not program or not program.isascii() or not all(
+            c.isalnum() or c in "_-" for c in program
+        ):
+            raise ValueError(
+                f"Program {program!r} is invalid; expected an ASCII program identifier. "
+                "Choose a supported adapter identifier."
+            )
+        pack = self._read_pack(program)
+        self._enforce_pack_size(pack)
         section = {
             "skill_library": f"{self.repo_base}/tree/main/skills",
             "program_skill": f"{self.raw_base}/skills/{program}/SKILL.md",
@@ -49,8 +58,6 @@ class SkillsLoader:
             "inline_fallback": "",
         }
         if online in ("offline", "unknown"):
-            pack = self._read_pack(program)
-            self._enforce_pack_size(pack)
             section["inline_fallback"] = pack
         return section
 

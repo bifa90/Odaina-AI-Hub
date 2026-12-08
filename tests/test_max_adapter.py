@@ -83,3 +83,30 @@ def test_validate_script_delegates_to_core():
     findings = adapter.validate_script('{"action": "teleport"}\n')
     assert isinstance(findings, list)
     assert any(f["severity"] == "critical" for f in findings)
+
+
+def test_inventory_rejects_excess_and_invalid_scope():
+    import pytest
+
+    adapter = MaxAdapter(mock_mode=True)
+    for limit in (301, 0, -1, True):
+        with pytest.raises(ValueError, match="1–300"):
+            adapter.inventory(scope="scene", limit=limit)
+    with pytest.raises(ValueError, match="scope"):
+        adapter.inventory(scope="typo")
+    with pytest.raises(ValueError, match="Mock inventory"):
+        adapter.inventory(scope="selection")
+
+
+def test_boolean_refuses_unsafe_existing_node_names():
+    from types import SimpleNamespace
+    from odaina_hub.adapters.max_adapter.modifiers import ModifierMixin
+
+    names = {'base"; malicious()': SimpleNamespace(name='base"; malicious()'),
+             "cutter": SimpleNamespace(name="cutter")}
+    runtime = SimpleNamespace(getNodeByName=names.get)
+    handler = ModifierMixin()
+    handler._rt = runtime
+    result = handler.boolean_operation({"object": 'base"; malicious()', "cutter": "cutter"})
+    assert result.startswith("SKIP:")
+    assert "unsafe characters" in result

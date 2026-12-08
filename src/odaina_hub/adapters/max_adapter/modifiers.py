@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 from . import helpers as h
 
@@ -119,6 +120,11 @@ class ModifierMixin:
         op_code = {"union": 0, "subtract": 1, "intersect": 2, "merge": 3}.get(op, 0)
         base_name = str(base.name)
         cutter_name = str(cutter.name)
+        if any(not re.fullmatch(r"[A-Za-z0-9_ .-]+", name) for name in (base_name, cutter_name)):
+            return (
+                "SKIP: Boolean operand name contains unsafe characters; expected ASCII "
+                "letters, digits, spaces, underscores, dots or hyphens. Rename the operands."
+            )
         try:
             script = (
                 "(\n"
