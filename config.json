@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "inventory": {
+    "experimental": true,
+    "enabled_by_default": false,
+    "limits": {
+      "max_objects": 300,
+      "max_depth": 5,
+      "warning_threshold": 100,
+      "on_exceed": "ask_user",
+      "coordinate_precision": 3,
+      "include_geometry_vertices": false,
+      "include_materials": true,
+      "include_hierarchy": true
+    }
+  }
+}
