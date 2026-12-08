@@ -9,7 +9,7 @@ MAX_INVENTORY_OBJECTS = 300
 
 def build_prompt(adapter, skills, program, purpose, request, connectivity,
                  inventory_approved=False, scope="selection", limit=300,
-                 summary_only=False):
+                 summary_only=False, renderer="", renderer_version="", material_model="unspecified"):
     """Build a prompt and return it with an inventory status message.
 
     Inventory is never read without explicit approval or for creation requests.
@@ -23,6 +23,17 @@ def build_prompt(adapter, skills, program, purpose, request, connectivity,
         raise ValueError("Inventory approval must be explicit; confirm it and retry.")
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_INVENTORY_OBJECTS:
         raise ValueError("Inventory limit must be between 1 and 300; correct it and retry.")
+
+    if not all(isinstance(value, str) for value in (renderer, renderer_version, material_model)):
+        raise ValueError("Renderer details must be text; correct the settings and retry.")
+    if material_model not in ("unspecified", "physical", "standard", "architectural", "multi"):
+        raise ValueError("Unknown material model; choose an adapter-supported model and retry.")
+    renderer = renderer.strip()
+    renderer_version = renderer_version.strip()
+    if renderer.lower() == "not specified":
+        renderer = ""
+    if renderer_version and not renderer:
+        raise ValueError("Renderer version was supplied without a renderer; enter the renderer name and retry.")
 
     scene = None
     status = "Scene inventory was not requested."
@@ -64,6 +75,28 @@ def build_prompt(adapter, skills, program, purpose, request, connectivity,
         },
     )
     if program == "max":
+        prompt["context"]["material_preferences"] = {
+            "renderer": renderer or "not specified",
+            "renderer_version": renderer_version or "not specified",
+            "material_model": material_model,
+            "source": "user supplied; not detected or verified",
+            "instruction": (
+                "Use the renderer and version as compatibility context, not proof of installation "
+                "or compatibility. Do not change the scene renderer unless explicitly requested. "
+                "Respect the selected material model where specified, subject to compatibility. "
+                "Use only material types and parameters implemented by the adapter. Native V-Ray, "
+                "Corona and Arnold materials are not implemented; do not output their types. "
+                "If the requested result cannot be achieved, explain the limitation and ask the "
+                "user before proposing a different material. Verify appearance in the target Max."
+            ),
+            "implemented_material_fields": {
+                "physical": ["base_color", "metallic", "roughness", "opacity", "ior"],
+                "standard": ["diffuse", "specular", "glossiness", "opacity"],
+                "architectural": ["diffuse", "reflectivity", "roughness"],
+                "multi": [],
+            },
+            "caveat": "Setters may fail silently; Multi is an unconfigured container. Verify assignment and properties in Max.",
+        }
         prompt["output_format"]["coordinate_contract"] = (
             "For unrotated box primitives, size is [width X, length Y, height Z]; "
             "location is at the base pivot, not the vertical centre. For an unrotated "

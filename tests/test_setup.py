@@ -89,3 +89,24 @@ def test_prompt_requests_single_json_fenced_block_after_approval():
     step = prompt["output_format"]["step_2"]
     assert "fenced code block tagged json" in step
     assert "no other code blocks" in step
+
+
+def test_user_renderer_version_and_material_are_prompt_context_only():
+    prompt, _ = make(Adapter(), purpose="create", renderer="V-Ray", renderer_version="6.2",
+                     material_model="standard")
+    preferences = prompt["context"]["material_preferences"]
+    assert preferences["renderer"] == "V-Ray"
+    assert preferences["renderer_version"] == "6.2"
+    assert preferences["material_model"] == "standard"
+    assert "not detected" in preferences["source"]
+    assert "not implemented" in preferences["instruction"]
+    assert "Do not change" in preferences["instruction"]
+
+
+def test_renderer_defaults_and_version_without_name():
+    prompt, _ = make(Adapter(), purpose="create")
+    assert prompt["context"]["material_preferences"]["renderer"] == "not specified"
+    with pytest.raises(ValueError, match="without a renderer"):
+        make(Adapter(), renderer="Not specified", renderer_version="6")
+    with pytest.raises(ValueError, match="Unknown material model"):
+        make(Adapter(), material_model="vray")

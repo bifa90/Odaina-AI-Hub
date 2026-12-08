@@ -52,7 +52,14 @@ Modifiers: `add_modifier`(object,modifier), `remove_modifier`(object,modifier),
 `create_array_radial`(object,count,radius,center).
 Materials: `create_material`(material,type): Physical uses base_color, metallic,
 roughness; Standard uses diffuse, specular, glossiness, not those Physical fields.
-Verify assignment and appearance in Max; `assign_material`(object,material),
+Architectural attempts diffuse, reflectivity, roughness; Multi is an unconfigured
+container. These constructors and setters may fail or silently ignore properties.
+User-supplied renderer/version are not detected. Physical is a material, not a
+renderer; native V-Ray, Corona and Arnold materials are not implemented. Unknown
+types fall back to Physical, so do not invent native types or claim equivalence.
+Check version, compatibility, actual properties and assignment in Max; explain
+limitations and ask before substituting. Do not change renderer unless requested.
+`assign_material`(object,material),
 `set_material_property`(material,property,value).
 Lights/Cameras: `create_light`(name,type,location,target,energy,color),
 `set_light_property`(object,property,value), `create_camera`(name,location,target,fov),

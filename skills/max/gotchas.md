@@ -68,3 +68,12 @@ scalar `size` combined with `scale`; mixing them is ambiguous.
 **Why:** The adapter handles these fields for Physical materials, not Standard.
 **Fix:** Use `diffuse` for Standard color; use a compatible Physical material
 if its properties are required. Verify assignment and appearance in Max.
+
+### Renderer preferences versus implemented material classes
+**Error:** A renderer name is treated as proof its native material is supported.
+**Why:** Renderer/version are user-supplied and not detected; this adapter does
+not create native V-Ray, Corona or Arnold materials. Unknown types fall back to
+Physical. Physical is a material model, not a renderer.
+**Fix:** Use only the adapter's documented types and fields, verify compatibility
+and actual assignment in the target Max/renderer version, and ask before
+substituting an alternative. Do not switch the scene renderer unless requested.

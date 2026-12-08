@@ -31,8 +31,17 @@ def test_ui_validation_invalidation_and_execution(tmp_path, monkeypatch):
     assert window.script_text.placeholderText().startswith("4.")
     assert window.validate_button.text().startswith("5.")
     assert window.insert_button.text().startswith("6.")
+    assert window.request.placeholderText() == "1. Enter your request after adjusting settings"
+    assert window.copy_notes_button.text() == "5a. Copy notes (if any)"
+    window.renderer.setCurrentText("V-Ray")
+    window.renderer_version.setText("6.2")
+    window.material_model.setCurrentIndex(window.material_model.findData("standard"))
     window.request.setPlainText("Create a seat")
     window._generate()
+    prompt = json.loads(window.prompt.toPlainText())
+    assert prompt["context"]["material_preferences"]["renderer"] == "V-Ray"
+    assert prompt["context"]["material_preferences"]["renderer_version"] == "6.2"
+    assert prompt["context"]["material_preferences"]["material_model"] == "standard"
     assert "SCRIPT" in window.prompt.toPlainText()
     assert not hasattr(window, "plan_text")
     window.script_text.setPlainText("SCRIPT:\n```json\n" + json.dumps({"steps": [{"title": "Seat", "actions": [

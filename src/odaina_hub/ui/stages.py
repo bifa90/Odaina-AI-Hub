@@ -19,6 +19,16 @@ class StageMixin:
         self.connectivity = QtWidgets.QComboBox()
         for label, value in (("Unknown", "unknown"), ("Offline", "offline"), ("Online", "online")):
             self.connectivity.addItem(label, value)
+        self.renderer = QtWidgets.QComboBox()
+        self.renderer.setEditable(True)
+        self.renderer.addItems(["Not specified", "V-Ray", "Arnold", "Corona", "Scanline"])
+        self.renderer_version = QtWidgets.QLineEdit()
+        self.renderer_version.setPlaceholderText("Enter the installed renderer version, if known")
+        self.material_model = QtWidgets.QComboBox()
+        for label, value in (("Not specified", "unspecified"), ("Physical", "physical"),
+                             ("Standard", "standard"), ("Architectural", "architectural"),
+                             ("Multi", "multi")):
+            self.material_model.addItem(label, value)
         self.approve = QtWidgets.QCheckBox("I explicitly approve experimental inventory for this request")
         self.scope = QtWidgets.QComboBox()
         self.scope.addItem("Selection", "selection")
@@ -27,16 +37,24 @@ class StageMixin:
         self.limit.setRange(1, 300)
         self.limit.setValue(300)
         for label, widget in (("Purpose", self.purpose), ("Model connectivity", self.connectivity),
+                              ("Renderer (type another if needed)", self.renderer), ("Renderer version", self.renderer_version),
+                              ("Material model (adapter)", self.material_model),
                               ("Inventory (modify only)", self.approve), ("Scope", self.scope),
                               ("Maximum objects", self.limit)):
             form.addRow(label, widget)
         layout.addLayout(form)
+        renderer_note = QtWidgets.QLabel(
+            "Renderer and version are not detected or changed. Native V-Ray, Corona and Arnold "
+            "materials are not implemented by this adapter; verify compatibility in Max."
+        )
+        renderer_note.setWordWrap(True)
+        layout.addWidget(renderer_note)
         layout.addWidget(QtWidgets.QLabel("Request"))
         self.request = QtWidgets.QPlainTextEdit()
-        self.request.setPlaceholderText("1. اكتب طلبك هنا بعد ضبط الإعدادات | Enter your request after adjusting settings")
+        self.request.setPlaceholderText("1. Enter your request after adjusting settings")
         self.request.setMaximumHeight(100)
         layout.addWidget(self.request)
-        self.generate_button = QtWidgets.QPushButton("2. إنشاء الموجّه | Generate prompt")
+        self.generate_button = QtWidgets.QPushButton("2. Generate prompt")
         self.generate_button.clicked.connect(self._generate)
         layout.addWidget(self.generate_button)
         self.setup_status = QtWidgets.QLabel("")
@@ -45,7 +63,7 @@ class StageMixin:
         self.prompt = QtWidgets.QPlainTextEdit()
         self.prompt.setReadOnly(True)
         layout.addWidget(self.prompt)
-        self.copy_prompt_button = QtWidgets.QPushButton("3. نسخ الموجّه | Copy prompt")
+        self.copy_prompt_button = QtWidgets.QPushButton("3. Copy prompt")
         self.copy_prompt_button.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.prompt.toPlainText()))
         layout.addWidget(self.copy_prompt_button)
         self.tabs.addTab(page, "1 · Prompt")
@@ -58,6 +76,8 @@ class StageMixin:
                 self.request.toPlainText(), self.connectivity.currentData(),
                 inventory_approved=self.approve.isChecked(), scope=self.scope.currentData(),
                 limit=self.limit.value(),
+                renderer=self.renderer.currentText(), renderer_version=self.renderer_version.text(),
+                material_model=self.material_model.currentData(),
             )
             if self.connectivity.currentData() != "online" and not data["knowledge"]["inline_fallback"].strip():
                 raise RuntimeError("Offline skill pack is missing; reinstall the Max skill pack and retry.")
@@ -76,17 +96,17 @@ class StageMixin:
     def _build_validation(self):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
-        label = QtWidgets.QLabel("4. راجع الخطة ووافق عليها في محادثة النموذج، ثم الصق JSON هنا | Approve the plan, then paste JSON")
+        label = QtWidgets.QLabel("4. Review and approve the plan in the model conversation, then paste JSON here")
         label.setWordWrap(True)
         layout.addWidget(label)
         layout.addWidget(QtWidgets.QLabel("SCRIPT — paste the JSON code block or raw JSON (no executable code)"))
         self.script_text = QtWidgets.QPlainTextEdit()
-        self.script_text.setPlaceholderText("4. الصق كتلة JSON هنا | Paste the JSON block here")
+        self.script_text.setPlaceholderText("4. Paste the JSON block here")
         layout.addWidget(self.script_text)
         row = QtWidgets.QHBoxLayout()
-        self.validate_button = QtWidgets.QPushButton("5. تحقق | Validate")
+        self.validate_button = QtWidgets.QPushButton("5. Validate")
         self.validate_button.clicked.connect(self._validate)
-        self.insert_button = QtWidgets.QPushButton("6. إدراج | Insert")
+        self.insert_button = QtWidgets.QPushButton("6. Insert")
         self.insert_button.setEnabled(False)
         self.insert_button.clicked.connect(self._insert)
         row.addWidget(self.validate_button)
@@ -96,9 +116,9 @@ class StageMixin:
         self.findings.setReadOnly(True)
         self.findings.setMaximumHeight(160)
         layout.addWidget(self.findings)
-        btn = QtWidgets.QPushButton("5a. نسخ الملاحظات | Copy notes")
-        btn.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.findings.toPlainText()))
-        layout.addWidget(btn)
+        self.copy_notes_button = QtWidgets.QPushButton("5a. Copy notes (if any)")
+        self.copy_notes_button.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.findings.toPlainText()))
+        layout.addWidget(self.copy_notes_button)
         self.script_text.textChanged.connect(self._edited)
         self.tabs.addTab(page, "2 · Validate")
 
@@ -138,28 +158,28 @@ class StageMixin:
     def _build_execution(self):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
-        layout.addWidget(QtWidgets.QLabel("7. راجع الإجراءات وحدّد الخطوات | Review actions and select steps"))
+        layout.addWidget(QtWidgets.QLabel("7. Review actions and select steps"))
         self.tree = QtWidgets.QTreeWidget()
         self.tree.setHeaderLabels(["Steps and actions"])
         layout.addWidget(self.tree)
         selection = QtWidgets.QHBoxLayout()
-        select_all = QtWidgets.QPushButton("7. تحديد الكل | Select all remaining")
+        select_all = QtWidgets.QPushButton("7. Select all remaining")
         select_all.clicked.connect(lambda: self._set_all_checked(True))
-        clear_all = QtWidgets.QPushButton("7a. إلغاء التحديد | Clear selection")
+        clear_all = QtWidgets.QPushButton("7a. Clear selection")
         clear_all.clicked.connect(lambda: self._set_all_checked(False))
         selection.addWidget(select_all)
         selection.addWidget(clear_all)
         layout.addLayout(selection)
         row = QtWidgets.QHBoxLayout()
-        for label, mode in (("8a. التالية | Next", "next"), ("8b. المحددة | Checked", "checked"),
-                            ("8c. الكل المتبقي | All remaining", "all")):
+        for label, mode in (("8a. Next step", "next"), ("8b. Checked steps", "checked"),
+                            ("8c. All remaining", "all")):
             btn = QtWidgets.QPushButton(label)
             btn.clicked.connect(lambda _checked=False, m=mode: self._run(m))
             row.addWidget(btn)
         layout.addLayout(row)
         self.stats = QtWidgets.QLabel("")
         layout.addWidget(self.stats)
-        layout.addWidget(QtWidgets.QLabel("9. راجع السجل والنتيجة | Review the log and result"))
+        layout.addWidget(QtWidgets.QLabel("9. Review the log and result"))
         self.log = QtWidgets.QPlainTextEdit()
         self.log.setReadOnly(True)
         layout.addWidget(self.log)
