@@ -40,10 +40,21 @@ def main():
         created.append(copy)
         copy.name = prefix + "_B"
         copy.pos = rt.Point3(25, 0, 0)
+
+        def position_diagnostics(node):
+            position = node.pos
+            world = node.transform.row4
+            return {
+                "node_pos": [float(position.x), float(position.y), float(position.z)],
+                "world_matrix_position": [float(world.x), float(world.y), float(world.z)],
+            }
+
+        before_rotation = position_diagnostics(copy)
         result = adapter.execute({"action": "set_transform", "object": str(copy.name),
                                   "rotation": [0, 0, 1.5707963267948966]})
         if result != str(copy.name):
             raise RuntimeError(f"Adapter could not rotate the test instance: {result!r}")
+        after_rotation = position_diagnostics(copy)
         rt.select(rt.Array(*created))
         inventory = adapter.inventory(scope="selection", limit=300)
         if inventory["total"] != 2 or inventory["returned"] != 1:
@@ -57,7 +68,9 @@ def main():
         if rotation is None or abs(rotation[2] - 1.571) > 0.01:
             raise AssertionError(f"Expected a 90-degree Z rotation in radians: {rotation!r}")
         outcome = "PASS: real 3ds Max selection and instance inventory\n\n" + json.dumps(
-            inventory, ensure_ascii=False, indent=2
+            {"inventory": inventory, "position_diagnostics": {
+                "before_rotation": before_rotation, "after_rotation": after_rotation,
+            }}, ensure_ascii=False, indent=2
         )
     except Exception:
         outcome = "FAIL: 3ds Max M3 smoke test\n\n" + traceback.format_exc()
