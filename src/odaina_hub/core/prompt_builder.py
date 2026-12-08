@@ -36,9 +36,9 @@ class PromptBuilder:
     ) -> dict:
         """Assemble the prompt.
 
-        ``purpose`` is "create" or "modify". ``existing_scene`` (and the
-        modify instruction) are included only for "modify". Raises ValueError
-        for an unknown purpose.
+        ``purpose`` is "create" or "modify". ``existing_scene`` and its
+        modify instruction are included only when a scene was supplied for
+        "modify". Raises ValueError for an unknown purpose.
         """
         if purpose not in ("create", "modify"):
             raise ValueError(
@@ -56,7 +56,7 @@ class PromptBuilder:
             or {"step_1": "PLAN", "step_2": "SCRIPT", "language": "maxscript"},
             "constraints": list(constraints) if constraints else [],
         }
-        if purpose == "modify":
-            prompt["existing_scene"] = existing_scene if existing_scene is not None else {}
+        if purpose == "modify" and existing_scene is not None:
+            prompt["existing_scene"] = existing_scene
             prompt["modify_instruction"] = modify_instruction or MODIFY_INSTRUCTION
         return prompt
