@@ -48,3 +48,27 @@ def test_chamfer_message_describes_adapter_limit_not_max_capability():
     result = handler.add_modifier({"object": "Box", "modifier": "chamfer"})
     assert "not supported by this adapter" in result
     assert "not a standalone modifier" not in result
+
+
+def test_box_size_order_and_contact_guidance_match_adapter():
+    from types import SimpleNamespace
+
+    from odaina_hub.adapters.max_adapter.geometry import GeometryMixin
+
+    calls = {}
+
+    def box(**kwargs):
+        calls.update(kwargs)
+        return SimpleNamespace(name="")
+
+    rt = SimpleNamespace(Box=box, Point3=lambda *v: v)
+    handler = GeometryMixin()
+    handler._rt = rt
+    assert handler.create_primitive({"primitive": "box", "name": "B", "size": [1, 2, 3]}) == "B"
+    assert (calls["width"], calls["length"], calls["height"]) == (1, 2, 3)
+    for name in ("SKILL_PACK.md", "api_reference.md", "gotchas.md"):
+        content = (ROOT / "skills/max" / name).read_text(encoding="utf-8")
+        assert "width_X" in content and "length_Y" in content and "height_Z" in content
+        assert "[w,h,d]" not in content and "[w, h, d]" not in content
+    pack = (ROOT / "skills/max/SKILL_PACK.md").read_text(encoding="utf-8")
+    assert "contact surfaces" in pack and "base pivot" in pack

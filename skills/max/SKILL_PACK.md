@@ -9,7 +9,13 @@ Used inline when the model cannot open the GitHub links.
 - Name every object explicitly and uniquely (ASCII); duplicates break
   `assign_material`.
 - Check material compatibility with the installed renderer and version.
-- One step per logical task; explicit `size: [w,h,d]` for absolute dims.
+- One step per logical task; explicit `size: [width_X,length_Y,height_Z]` for absolute dims.
+- For unrotated box primitives, size is [width_X, length_Y, height_Z];
+  location uses the base pivot, not the geometric centre. A cylinder uses
+  base-centre location and positive depth as height. Verify in the target Max.
+- For assembled objects, explicitly calculate contact surfaces and extents: a
+  leg top should meet the seat underside, and the back bottom should meet the
+  seat top; do not infer success from action execution alone.
 - Confirm scene units; adapter rotation vectors are in radians. Check renderer
   compatibility and existing object names. Review code and keep a backup.
 - Do not clear, overwrite, export or render unless explicitly requested.
@@ -28,7 +34,7 @@ Used inline when the model cannot open the GitHub links.
 - `add_modifier`/`create_material` SKIP → type may be unavailable → check
   the version and renderer and choose a compatible type.
 - Primitive at wrong scale → mixed scalar `size` + `scale` → pass explicit
-  `size: [w,h,d]`.
+  `size: [width_X,length_Y,height_Z]`.
 
 ## Action reference (name — key params)
 Geometry: `create_primitive`(primitive,name,location,size/radius/depth),

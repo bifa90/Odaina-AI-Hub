@@ -61,4 +61,4 @@ compatible type. Report the failure rather than assuming support.
 **Error:** A created primitive ends up at the wrong scale.
 **Why:** `create_primitive` accepts either an absolute `size` list or a
 scalar `size` combined with `scale`; mixing them is ambiguous.
-**Fix:** Pass an explicit `size: [w, h, d]` list for absolute dimensions.
+**Fix:** Pass an explicit `size: [width_X, length_Y, height_Z]` list for absolute dimensions.

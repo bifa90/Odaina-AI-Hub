@@ -5,8 +5,10 @@ an `action` name plus parameters. Object names must be unique ASCII.
 
 ## Geometry
 - `create_primitive` — `primitive` (cube, sphere, cylinder, cone, torus,
-  plane, teapot, tube, circle), `name`, `location` [x,y,z], `size` [w,h,d]
-  or `radius`/`depth`, optional `rotation`, `scale`.
+  plane, teapot, tube, circle), `name`, `location` [x,y,z], `size` [width_X,length_Y,height_Z]
+  or `radius`/`depth`, optional `rotation`, `scale`. For unrotated boxes,
+  `location` is at the base; for cylinders it is the base centre and `depth`
+  sets height. Confirm this behaviour in the target Max version.
 - `create_extended_primitive` — `primitive` (chamfer_box, chamfer_cylinder,
   capsule, prism, ...), `name`, `location`, size params, `fillet`.
 - `create_spline` — `kind` (rectangle, circle, ellipse, ngon, helix, arc,
@@ -18,7 +20,7 @@ an `action` name plus parameters. Object names must be unique ASCII.
 - `move_object` — `object`, `delta` [x,y,z].
 - `rotate_object` — `object`, `delta` [x,y,z].
 - `scale_object` — `object`, `scale` [x,y,z].
-- `set_dimensions` — `object`, `size` or `dimensions` [w,h,d] (bounding box).
+- `set_dimensions` — `object`, `size` or `dimensions` [width_X,length_Y,height_Z] (bounding box).
 - `align_objects` — `object`, `target`, `axis` (x/y/z).
 - `mirror_object` — `object`, `axis`.
 - `freeze_transform` — `object`.
