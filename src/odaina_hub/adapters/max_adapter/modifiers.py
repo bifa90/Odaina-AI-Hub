@@ -57,7 +57,7 @@ class ModifierMixin:
                 return f"SKIP: {e}"
         if kind == "chamfer":
             return (
-                "SKIP: 'chamfer' is not a standalone modifier. "
+                "SKIP: 'chamfer' is not supported by this adapter. "
                 "Use 'create_extended_primitive' with 'chamfer_box' or 'chamfer_cylinder'."
             )
         max_name = MODIFIER_MAP.get(kind)

@@ -8,21 +8,25 @@ Used inline when the model cannot open the GitHub links.
 - Never `add_modifier("bevel")` on non-splines — use `chamfer_box`.
 - Name every object explicitly and uniquely (ASCII); duplicates break
   `assign_material`.
-- Prefer `PhysicalMaterial` for V-Ray/Arnold workflows.
+- Check material compatibility with the installed renderer and version.
 - One step per logical task; explicit `size: [w,h,d]` for absolute dims.
+- Confirm scene units; adapter rotation vectors are in radians. Check renderer
+  compatibility and existing object names. Review code and keep a backup.
+- Do not clear, overwrite, export or render unless explicitly requested.
 
 ## Gotchas (Error / Why / Fix)
 - `bevel` SKIP on a solid → Bevel is splines-only → use `chamfer_box`.
 - `boolean_operation` SKIP (not found) → both operands must exist → check
   exact names first; needs ProBoolean support.
 - `set_dimensions` wrong on a child → it scales by world bounding box and
-  parent transforms affect it → account for parent or `freeze_transform`.
-- `add_modifier("chamfer")` SKIP → not a standalone modifier → use
+  parent transforms affect it → inspect them before changing the object.
+- `add_modifier("chamfer")` SKIP → the adapter does not implement this action;
+  3ds Max itself has a Chamfer modifier. For new solids, consider
   `chamfer_box` / `chamfer_cylinder`.
 - `assign_material` hits the wrong object → duplicate names → unique names.
-- ProBoolean `unable to convert` → known pymxs bug → recent runner version.
-- `add_modifier`/`create_material` SKIP → type unavailable in this version/
-  engine → fall back to `PhysicalMaterial`.
+- ProBoolean failure → check operands and runtime; inspect the report.
+- `add_modifier`/`create_material` SKIP → type may be unavailable → check
+  the version and renderer and choose a compatible type.
 - Primitive at wrong scale → mixed scalar `size` + `scale` → pass explicit
   `size: [w,h,d]`.
 
@@ -59,6 +63,17 @@ Animation/Render/IO: `set_keyframe`(object,frame,location/rotation/scale),
 `import_file`/`export_file`/`save_scene`/`merge_scene`(path),
 `set_world_background`(color), `clear_scene`(keep_objects).
 
-## Approved pattern
-See `examples/chair.md` for a complete chair plan (seat + legs, named
-objects, `Wood_Oak` PhysicalMaterial).
+## Illustrative pattern
+The full example is `examples/chair.md`. The following plan is an offline
+fallback: dimensions are scene units; confirm the scene scale before use.
+
+```json
+{"steps":[{"title":"Seat and back","actions":[
+{"action":"create_primitive","primitive":"box","name":"Chair_Seat","location":[0,0,450],"size":[450,450,50]},
+{"action":"create_primitive","primitive":"box","name":"Chair_Back","location":[0,200,500],"size":[450,50,450]}]},
+{"title":"Four legs","actions":[
+{"action":"create_primitive","primitive":"cylinder","name":"Chair_Leg_01","location":[-180,-180,0],"radius":20,"depth":450},
+{"action":"create_primitive","primitive":"cylinder","name":"Chair_Leg_02","location":[180,-180,0],"radius":20,"depth":450},
+{"action":"create_primitive","primitive":"cylinder","name":"Chair_Leg_03","location":[-180,180,0],"radius":20,"depth":450},
+{"action":"create_primitive","primitive":"cylinder","name":"Chair_Leg_04","location":[180,180,0],"radius":20,"depth":450}]}]}
+```

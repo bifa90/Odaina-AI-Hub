@@ -25,7 +25,8 @@ an `action` name plus parameters. Object names must be unique ASCII.
 
 ## Modifiers / Booleans / Arrays
 - `add_modifier` — `object`, `modifier` (bend, twist, turbosmooth, shell,
-  ...). `bevel` is splines-only; `chamfer` is not a modifier.
+  ...). `bevel` is splines-only; this adapter does not support `chamfer`
+  through this action, although 3ds Max has a Chamfer modifier.
 - `remove_modifier` — `object`, `modifier` (by name).
 - `apply_modifier` / `collapse_stack` — `object`.
 - `boolean_operation` — `object` (base), `cutter`, `operation`

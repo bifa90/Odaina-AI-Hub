@@ -20,7 +20,7 @@ DEPRECATED_PATTERNS = [
     ),
     (
         re.compile(r"\bchamfer\s*\(", re.I),
-        "'chamfer' is not a standalone modifier — use chamfer_box / chamfer_cylinder.",
+        "The Max adapter does not support 'chamfer' via add_modifier; use chamfer_box / chamfer_cylinder.",
     ),
 ]
 

@@ -3,8 +3,14 @@
 ## Golden Rules
 - Always use `create_primitive` or `create_extended_primitive` for base geometry.
 - Never use `add_modifier("bevel")` on non-spline objects — use `chamfer_box`.
-- Name every object explicitly; duplicates break `assign_material`.
-- Prefer `PhysicalMaterial` for V-Ray/Arnold workflows.
+- Give each object a unique ASCII name; check existing names before modifying.
+- Confirm scene units and renderer, and review generated code before execution.
+- Transform rotation vectors in this adapter are in radians. Box and cylinder
+  heights extend from their base position; verify the result in the target version.
+- Preserve the original scene and do not clear, overwrite, export, or render
+  unless explicitly requested and reviewed.
+- Check material compatibility with the installed renderer and version; do not
+  assume a renderer-specific material or plugin is available.
 
 ## Common Mistakes
 - `boolean_operation` fails if either object is missing — check names first.

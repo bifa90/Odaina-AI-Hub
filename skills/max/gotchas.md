@@ -16,7 +16,7 @@ parametric primitives or meshes.
 **Error:** `boolean_operation` returns `SKIP: base/cutter '...' not found`.
 **Why:** ProBoolean/Boolean needs both operands to exist; `getNodeByName`
 returns `undefined` for a missing or misspelled name.
-**Fix:** Verify both object names exist (exact, case-sensitive) before the
+**Fix:** Verify both object names exist and are unambiguous before the
 boolean, and that the tool supports ProBoolean.
 
 ---
@@ -24,13 +24,16 @@ boolean, and that the tool supports ProBoolean.
 **Error:** `set_dimensions` produces the wrong size on a child object.
 **Why:** It scales by the world bounding box (`NodeGetBoundingBox`); a parent
 transform changes the effective result.
-**Fix:** Account for the parent transform, or `freeze_transform` first.
+**Fix:** Inspect parent transforms and world dimensions before making changes.
+Do not reset transforms without explicit approval and a backup.
 
 ---
 
-**Error:** `add_modifier("chamfer")` returns `SKIP: 'chamfer' is not a standalone modifier`.
-**Why:** There is no standalone Chamfer modifier in 3ds Max.
-**Fix:** Use `chamfer_box` / `chamfer_cylinder` extended primitives.
+**Error:** `add_modifier("chamfer")` returns `SKIP: 'chamfer' is not supported by this adapter`.
+**Why:** 3ds Max does have a Chamfer modifier; this adapter action does not
+implement it.
+**Fix:** For new solids, consider `chamfer_box` / `chamfer_cylinder` extended
+primitives. Do not assume they modify an existing object.
 
 ---
 
@@ -41,16 +44,17 @@ transform changes the effective result.
 ---
 
 **Error:** `boolean_operation` fails with `unable to convert ... ProBoolean`.
-**Why:** Known pymxs conversion bug in older tool versions.
-**Fix:** Use a recent version of the runner (v1.002.2+).
+**Why:** Boolean operations depend on the available Max runtime and object types.
+**Fix:** Check both objects and the Max version; inspect the report. Do not
+assume a runner version alone resolves the failure.
 
 ---
 
 **Error:** `add_modifier` / `create_material` returns `SKIP`.
 **Why:** The modifier or material type is not available in this 3ds Max
 version or render engine.
-**Fix:** Check the version/engine; fall back to a supported type
-(`PhysicalMaterial` is the safest default).
+**Fix:** Check the 3ds Max version and renderer, then choose an available,
+compatible type. Report the failure rather than assuming support.
 
 ---
 
