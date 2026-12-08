@@ -185,8 +185,11 @@ class MaxAdapter(
                 nodes = list(layer.nodes) if layer is not None else []
             else:
                 nodes = list(rt.objects)
-        except Exception:
-            nodes = []
+        except Exception as exc:
+            raise RuntimeError(
+                f"Could not read inventory scope {scope!r}; expected accessible scene nodes. "
+                "Check the scope and 3ds Max scene, then retry."
+            ) from exc
         total = len(nodes)
         if summary_only:
             by_type: dict[str, int] = {}
@@ -281,9 +284,9 @@ class MaxAdapter(
                     "parent": obj.get("parent"),
                     "layer": obj.get("layer", "Default"),
                     "transform": {
-                        "position": obj.get("location", [0, 0, 0]),
-                        "rotation": obj.get("rotation", [0, 0, 0]),
-                        "scale": obj.get("scale", [1, 1, 1]),
+                        "position": self._r3(obj.get("location", [0, 0, 0])),
+                        "rotation": self._r3(obj.get("rotation", [0, 0, 0])),
+                        "scale": self._r3(obj.get("scale", [1, 1, 1])),
                     },
                     "bbox": obj.get("bbox"),
                     "material": obj.get("material"),

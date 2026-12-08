@@ -99,3 +99,15 @@ def test_program_cannot_escape_skills_root(tmp_path):
     loader = SkillsLoader(skills_root=tmp_path)
     with pytest.raises(ValueError, match="program identifier"):
         loader.build_knowledge_section("../private", "offline")
+
+
+def test_max_refusal_instruction_matches_spec_verbatim():
+    expected = (
+        "**تعليمة إلزامية للموديل:** إذا لم تستطع فتح الروابط أعلاه، "
+        "**لا تكتب أي سكربت**. اطلب من المستخدم صراحةً إرفاق: "
+        "`skills/max/SKILL.md`، `skills/max/gotchas.md`، "
+        "`skills/max/examples/chair.md` (اختياري) من "
+        "`https://github.com/bifa90/odaina-ai-hub/tree/main/skills/max/` "
+        "أو استخدم `inline_fallback`. لا تتجاوز هذه التعليمة أبدًا."
+    )
+    assert SkillsLoader().build_refusal_instruction("max") == expected

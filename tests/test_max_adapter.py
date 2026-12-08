@@ -110,3 +110,25 @@ def test_boolean_refuses_unsafe_existing_node_names():
     result = handler.boolean_operation({"object": 'base"; malicious()', "cutter": "cutter"})
     assert result.startswith("SKIP:")
     assert "unsafe characters" in result
+
+
+def test_mock_inventory_rounds_transforms():
+    adapter = MaxAdapter(mock_mode=True)
+    adapter.execute({"action": "create_primitive", "name": "Box", "location": [1.23456, 2, 3]})
+    obj = adapter.inventory(scope="scene")["objects"][0]
+    assert obj["transform"]["position"] == [1.235, 2.0, 3.0]
+
+
+def test_real_inventory_does_not_hide_read_errors(monkeypatch):
+    import pytest
+    from odaina_hub.adapters import max_adapter
+
+    class BrokenRuntime:
+        @property
+        def objects(self):
+            raise RuntimeError("scene is unavailable")
+
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: BrokenRuntime())
+    adapter = MaxAdapter()
+    with pytest.raises(RuntimeError, match="Could not read inventory scope"):
+        adapter.inventory(scope="scene")
