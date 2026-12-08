@@ -38,7 +38,10 @@ an `action` name plus parameters. Object names must be unique ASCII.
 
 ## Materials
 - `create_material` — `material` (name), `type` (physical/standard/
-  architectural/multi), `base_color`, `metallic`, `roughness`, `opacity`, `ior`.
+  architectural/multi). Physical accepts `base_color`, `metallic`, `roughness`,
+  `opacity`, `ior`; Standard uses `diffuse`, `specular`, `glossiness`, `opacity`.
+  The adapter ignores `base_color`, `metallic` and `roughness` for Standard.
+  Verify material assignment and visual results inside the target Max version.
 - `assign_material` — `object`, `material`.
 - `set_material_property` — `material`, `property`, `value`.
 

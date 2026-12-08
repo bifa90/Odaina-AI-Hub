@@ -48,6 +48,10 @@ class BaseAdapter:
 
         return validate_script(code, self)
 
+    def validate_plan_actions(self, plan: dict) -> list[dict]:
+        """Return adapter-specific findings for structured actions, if any."""
+        return []
+
     def install_hint(self) -> str:
         """Human-readable hint for installing the bootstrap into the host."""
         raise NotImplementedError

@@ -62,3 +62,9 @@ compatible type. Report the failure rather than assuming support.
 **Why:** `create_primitive` accepts either an absolute `size` list or a
 scalar `size` combined with `scale`; mixing them is ambiguous.
 **Fix:** Pass an explicit `size: [width_X, length_Y, height_Z]` list for absolute dimensions.
+
+### Standard material with Physical-only parameters
+**Error:** Standard material ignores `base_color`, `metallic`, or `roughness`.
+**Why:** The adapter handles these fields for Physical materials, not Standard.
+**Fix:** Use `diffuse` for Standard color; use a compatible Physical material
+if its properties are required. Verify assignment and appearance in Max.

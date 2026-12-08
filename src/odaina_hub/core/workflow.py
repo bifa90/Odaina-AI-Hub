@@ -59,6 +59,9 @@ class Workflow:
                              "hint": "Correct this structural issue and validate again."}
                             for message in validate_schema(parsed))
             findings.extend(validate_plan(parsed, self.adapter))
+            adapter_checks = getattr(self.adapter, "validate_plan_actions", None)
+            if callable(adapter_checks):
+                findings.extend(adapter_checks(parsed))
             steps = parsed.get("steps") if isinstance(parsed, dict) else None
             if isinstance(steps, list):
                 for i, step in enumerate(steps):

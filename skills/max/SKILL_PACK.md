@@ -50,8 +50,9 @@ Modifiers: `add_modifier`(object,modifier), `remove_modifier`(object,modifier),
 `boolean_operation`(object,cutter,operation),
 `create_array_linear`(object,count,offset),
 `create_array_radial`(object,count,radius,center).
-Materials: `create_material`(material,type,base_color,metallic,roughness),
-`assign_material`(object,material),
+Materials: `create_material`(material,type): Physical uses base_color, metallic,
+roughness; Standard uses diffuse, specular, glossiness, not those Physical fields.
+Verify assignment and appearance in Max; `assign_material`(object,material),
 `set_material_property`(material,property,value).
 Lights/Cameras: `create_light`(name,type,location,target,energy,color),
 `set_light_property`(object,property,value), `create_camera`(name,location,target,fov),
