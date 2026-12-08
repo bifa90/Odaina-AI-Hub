@@ -15,3 +15,12 @@ def test_max_payload_has_only_expected_program_assets():
     assert not (payload / "src/odaina_hub/adapters/blender_adapter").exists()
     assert not (payload / "src/odaina_hub/adapters/photoshop_adapter").exists()
     assert sorted(p.name for p in (payload / "skills/max").iterdir()) == ["SKILL_PACK.md"]
+
+
+def test_macro_uses_documented_systemtools_environment_api():
+    root = Path(__file__).resolve().parents[1]
+    macro = (root / "installer/max/OdainaAIHub.mcr").read_text(encoding="utf-8")
+    assert 'systemTools.getEnvVariable "LOCALAPPDATA"' in macro
+    assert 'localAppData == undefined' in macro
+    assert r'\\OdainaAIHub\\launch.py' in macro
+    assert '[launch.py]' not in macro

@@ -3,9 +3,15 @@ category:"Odaina AI Hub"
 tooltip:"Odaina AI Hub experimental"
 buttonText:"Odaina AI Hub"
 (
-    local bootstrap = (getEnvVariable "LOCALAPPDATA") + "\\OdainaAIHub\\launch.py"
-    if doesFileExist bootstrap then
-        python.ExecuteFile bootstrap
+    local localAppData = systemTools.getEnvVariable "LOCALAPPDATA"
+    if localAppData == undefined or localAppData == "" then
+        messageBox "LOCALAPPDATA is not available. Check your Windows user environment and restart 3ds Max." title:"Odaina AI Hub"
     else
-        messageBox "Odaina AI Hub was not found. Reinstall it for this Windows user." title:"Odaina AI Hub"
+    (
+        local bootstrap = localAppData + "\\OdainaAIHub\\launch.py"
+        if doesFileExist bootstrap then
+            python.ExecuteFile bootstrap
+        else
+            messageBox "Odaina AI Hub was not found. Reinstall it for this Windows user." title:"Odaina AI Hub"
+    )
 )
