@@ -106,3 +106,24 @@ def test_report_save_writes_files(tmp_path):
     assert txt.endswith(".txt")
     assert report.session_json.exists()
     assert report.stats_file.exists()
+
+
+def test_execution_timeline_records_start_and_success(tmp_path):
+    adapter = MockAdapter()
+    report = _report(tmp_path)
+    execute_step(_chair_plan()["steps"][0], adapter, report)
+    events = [entry for entry in report.entries if entry["category"] in {"STEP", "ACTION"}]
+    assert events[0]["extra"]["status"] == "started"
+    assert [entry.get("extra", {}).get("status") for entry in events].count("started") == 3
+    assert [entry.get("extra", {}).get("status") for entry in events].count("success") == 2
+    report.save()
+    assert '"status": "success"' in report.session_json.read_text(encoding="utf-8")
+
+
+def test_reports_in_same_second_do_not_overwrite(tmp_path):
+    first = _report(tmp_path)
+    second = _report(tmp_path)
+    assert first.session_json != second.session_json
+    first.save()
+    second.save()
+    assert first.session_json.exists() and second.session_json.exists()

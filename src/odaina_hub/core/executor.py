@@ -25,6 +25,7 @@ def execute_action(action, adapter, report) -> str:
         return "SKIP: invalid action"
 
     name = action.get("action")
+    report.info("ACTION", f"{name} started", {"action": name, "status": "started"})
     handler = adapter.supported_actions.get(name)
     if handler is None:
         result = f"SKIP: unknown action '{name}'"
@@ -57,6 +58,7 @@ def execute_step(step, adapter, report, index=0) -> list[str]:
     """Execute every action in one step. Returns the list of results."""
     title = step.get("title", f"Step {index + 1}")
     actions = step.get("actions", [])
+    report.info("STEP", f"#{index + 1} started", {"index": index, "status": "started"})
     t0 = time.time()
     results: list[str] = []
     success_count = 0

@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import time
+import uuid
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -39,7 +40,7 @@ class ReportManager:
         self.reports_dir = Path(reports_dir) if reports_dir else DEFAULT_REPORTS_DIR
         self.stats_file = Path(stats_file) if stats_file else DEFAULT_STATS_FILE
 
-        self.session_id = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.session_id = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + "_" + uuid.uuid4().hex[:8]
         self.session_start = time.time()
         self.entries: list[dict] = []
         self.errors: list[dict] = []
@@ -101,6 +102,10 @@ class ReportManager:
         stat["total_time"] += duration
         if status == "success":
             stat["success"] += 1
+            self.info("ACTION", f"{action_name} succeeded", {
+                "action": action_name, "status": status,
+                "duration_ms": round(duration * 1000, 2),
+            })
         else:
             stat["fail"] += 1
             if error_msg and len(stat["errors"]) < 5:
