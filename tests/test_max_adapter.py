@@ -199,3 +199,19 @@ def test_missing_layer_is_not_reported_as_empty(monkeypatch):
     monkeypatch.setattr(max_adapter, "_detect_rt", lambda: rt)
     with pytest.raises(RuntimeError, match="Could not read inventory scope"):
         MaxAdapter().inventory(scope="layer:missing")
+
+
+def test_real_unknown_primitive_does_not_create_a_box(monkeypatch):
+    from types import SimpleNamespace
+    from odaina_hub.adapters import max_adapter
+
+    calls = []
+    rt = SimpleNamespace(
+        Point3=lambda x, y, z: (x, y, z),
+        Box=lambda **kwargs: calls.append(kwargs),
+    )
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: rt)
+    adapter = MaxAdapter()
+    result = adapter.execute({"action": "create_primitive", "primitive": "typo", "name": "Test"})
+    assert result.startswith("SKIP: unsupported primitive")
+    assert calls == []

@@ -67,7 +67,10 @@ class GeometryMixin:
         elif prim == "circle":
             obj = rt.Circle(pos=pos)
         else:
-            obj = rt.Box(width=scalar_size, length=scalar_size, height=scalar_size, pos=pos)
+            return (
+                f"SKIP: unsupported primitive '{prim}'; expected a supported 3ds Max "
+                "primitive. Choose a primitive from the adapter reference."
+            )
         if obj:
             try:
                 obj.name = name
