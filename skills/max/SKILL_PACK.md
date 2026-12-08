@@ -29,7 +29,7 @@ Used inline when the model cannot open the GitHub links.
 ## Action reference (name — key params)
 Geometry: `create_primitive`(primitive,name,location,size/radius/depth),
 `create_extended_primitive`(primitive,name,location,fillet),
-`create_spline`(kind,name,location).
+`create_spline`(kind,name,location,points: at least two [x,y,z] for line).
 Transform: `set_transform`(object,location,rotation,scale),
 `move_object`(object,delta), `rotate_object`(object,delta),
 `scale_object`(object,scale), `set_dimensions`(object,size),

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from . import helpers as h
 
 
@@ -152,13 +154,31 @@ class GeometryMixin:
             obj = rt.Star(radius1=float(a.get("r1", 1)), radius2=float(a.get("r2", 0.5)), numPoints=int(a.get("points", 6)), pos=pos)
         elif kind == "line":
             pts = a.get("points", [])
-            if len(pts) < 2:
-                return "SKIP: line needs >=2 points"
-            obj = rt.Line()
-            for p in pts:
+            if not isinstance(pts, (list, tuple)) or len(pts) < 2 or any(
+                not isinstance(p, (list, tuple)) or len(p) != 3 or any(
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                    for v in p
+                ) for p in pts
+            ):
+                return (
+                    "SKIP: invalid line points; expected at least two finite [x, y, z] "
+                    "arrays. Correct the points and retry."
+                )
+            obj = rt.SplineShape(pos=pos)
+            try:
                 rt.addNewSpline(obj)
-                for pt in p:
-                    rt.addKnot(obj, 0, rt.Point3(*pt))
+                for point in pts:
+                    rt.addKnot(obj, 1, rt.Name("corner"), rt.Name("line"), h.to_point3(rt, point))
+                rt.updateShape(obj)
+            except Exception:
+                try:
+                    rt.delete(obj)
+                except Exception as cleanup_error:
+                    raise RuntimeError(
+                        "Spline creation failed and its temporary object could not be removed; "
+                        "expected a complete spline. Inspect and delete the temporary object."
+                    ) from cleanup_error
+                raise
         if obj:
             try:
                 obj.name = name

@@ -10,7 +10,8 @@ an `action` name plus parameters. Object names must be unique ASCII.
 - `create_extended_primitive` — `primitive` (chamfer_box, chamfer_cylinder,
   capsule, prism, ...), `name`, `location`, size params, `fillet`.
 - `create_spline` — `kind` (rectangle, circle, ellipse, ngon, helix, arc,
-  text, star, line), `name`, `location`, size params.
+  text, star, line), `name`, `location`, size params. For `line`, `points`
+  is an array of at least two finite `[x, y, z]` points.
 
 ## Transform
 - `set_transform` — `object`, `location`, `rotation`, `scale`.
