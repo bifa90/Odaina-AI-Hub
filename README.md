@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/logo.svg" alt="Odaina AI Hub logo" width="220">
+
 # Odaina AI Hub
 
 **جسر يدوي مجاني بين النماذج اللغوية والبرامج الهندسية**
