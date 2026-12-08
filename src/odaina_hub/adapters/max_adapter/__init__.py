@@ -200,13 +200,40 @@ class MaxAdapter(
                 "scope": scope, "summary_only": True, "total": total,
                 "by_type": by_type, "truncated": total > limit, "objects": [],
             }
-        items = [self._describe_node(rt, o) for o in nodes[:limit]]
+        items = self._group_instances(rt, nodes[:limit])
         return {
             "scope": scope, "summary_only": False, "total": total,
             "returned": len(items), "truncated": total > limit, "objects": items,
         }
 
     # -- inventory internals --------------------------------------------------
+    def _group_instances(self, rt, nodes):
+        """Group shared-base instances within the inspected scope and limit."""
+        groups = []
+        for node in nodes:
+            match = None
+            for representative, item in groups:
+                try:
+                    same = rt.areNodesInstances(representative, node)
+                except Exception as exc:
+                    raise RuntimeError(
+                        "Could not identify scene instances; expected areNodesInstances "
+                        "to work. Check the 3ds Max runtime and retry."
+                    ) from exc
+                if same:
+                    match = item
+                    break
+            description = self._describe_node(rt, node)
+            if match is None:
+                groups.append((node, description))
+                continue
+            if "instances" not in match:
+                match["instances"] = [{"name": match["name"], "transform": match["transform"]}]
+            match["instances"].append({"name": description["name"], "transform": description["transform"]})
+            match["instance_count"] += 1
+            match["is_instance"] = True
+        return [item for _, item in groups]
+
     @staticmethod
     def _r3(values):
         return [round(float(v), 3) for v in values]

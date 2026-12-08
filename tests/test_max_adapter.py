@@ -132,3 +132,40 @@ def test_real_inventory_does_not_hide_read_errors(monkeypatch):
     adapter = MaxAdapter()
     with pytest.raises(RuntimeError, match="Could not read inventory scope"):
         adapter.inventory(scope="scene")
+
+
+def test_inventory_groups_only_shared_base_instances(monkeypatch):
+    from types import SimpleNamespace
+    from odaina_hub.adapters import max_adapter
+
+    nodes = [SimpleNamespace(name="A", base=1, x=1),
+             SimpleNamespace(name="B", base=1, x=2),
+             SimpleNamespace(name="C", base=2, x=3)]
+    rt = SimpleNamespace(objects=nodes, areNodesInstances=lambda a, b: a.base == b.base)
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: rt)
+    adapter = MaxAdapter()
+    monkeypatch.setattr(adapter, "_describe_node", lambda rt, node: {
+        "name": node.name, "transform": {"position": [node.x, 0, 0]},
+        "is_instance": False, "instance_count": 1,
+    })
+    result = adapter.inventory(scope="scene", limit=3)
+    assert result["total"] == 3
+    assert result["returned"] == 2
+    assert result["objects"][0]["instance_count"] == 2
+    assert [item["name"] for item in result["objects"][0]["instances"]] == ["A", "B"]
+    assert result["objects"][0]["instances"][1]["transform"]["position"] == [2, 0, 0]
+    assert result["objects"][1]["instance_count"] == 1
+    assert adapter.inventory(scope="scene", limit=2)["truncated"] is True
+
+
+def test_inventory_fails_closed_when_instance_check_fails(monkeypatch):
+    import pytest
+    from types import SimpleNamespace
+    from odaina_hub.adapters import max_adapter
+
+    rt = SimpleNamespace(objects=[object(), object()])
+    monkeypatch.setattr(max_adapter, "_detect_rt", lambda: rt)
+    adapter = MaxAdapter()
+    monkeypatch.setattr(adapter, "_describe_node", lambda rt, node: {"name": "A"})
+    with pytest.raises(RuntimeError, match="Could not identify scene instances"):
+        adapter.inventory(scope="scene")
