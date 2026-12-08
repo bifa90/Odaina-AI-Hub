@@ -24,8 +24,16 @@ def main():
         if adapter._mock:
             raise RuntimeError("pymxs was not detected; the real adapter is required.")
         prefix = "Odaina_M3_Test_" + uuid.uuid4().hex[:8]
-        box = rt.Box(name=prefix + "_A", width=10, length=10, height=10)
-        created.append(box)
+        box_name = prefix + "_A"
+        result = adapter.execute({
+            "action": "create_primitive", "primitive": "box", "name": box_name,
+            "size": [10, 10, 10], "location": [0, 0, 0],
+        })
+        box = rt.getNodeByName(box_name)
+        if box is not None:
+            created.append(box)
+        if result != box_name or box is None:
+            raise RuntimeError(f"Adapter did not create the expected test box: {result!r}")
         copy = rt.instance(box)
         created.append(copy)
         copy.name = prefix + "_B"
