@@ -237,3 +237,35 @@ def test_inventory_does_not_invent_unreadable_transforms():
     rt = SimpleNamespace(classOf=lambda node: "Box")
     result = MaxAdapter(mock_mode=True)._describe_node(rt, node)
     assert result["transform"] == {"position": None, "rotation": None, "scale": None}
+
+
+def test_set_transform_restores_position_after_rotation():
+    from types import SimpleNamespace
+    from odaina_hub.adapters.max_adapter.geometry import GeometryMixin
+
+    def point(x, y, z):
+        return SimpleNamespace(x=x, y=y, z=z)
+
+    class Node:
+        name = "Box"
+        pos = point(25, 0, 0)
+
+        @property
+        def rotation(self):
+            return None
+
+        @rotation.setter
+        def rotation(self, value):
+            self.pos = point(0, -25, 0)
+
+    node = Node()
+    rt = SimpleNamespace(getNodeByName=lambda name: node, Point3=point,
+                         radToDeg=lambda value: value, EulerAngles=lambda *args: args)
+    adapter = GeometryMixin()
+    adapter._rt = rt
+    assert adapter.set_transform({"object": "Box", "rotation": [0, 0, 1]}) == "Box"
+    assert (node.pos.x, node.pos.y, node.pos.z) == (25, 0, 0)
+    adapter.set_transform({"object": "Box", "rotation": [0, 0, 1], "location": [4, 5, 6]})
+    assert (node.pos.x, node.pos.y, node.pos.z) == (4, 5, 6)
+    adapter.rotate_object({"object": "Box", "delta": [0, 0, 1]})
+    assert (node.pos.x, node.pos.y, node.pos.z) == (4, 5, 6)

@@ -173,12 +173,15 @@ class GeometryMixin:
         obj = h.get_object(rt, a.get("object"))
         if obj is None:
             return f"SKIP: '{a.get('object')}' missing"
-        if "location" in a:
-            obj.pos = h.to_point3(rt, h.vec3(a["location"]))
+        if not any(key in a for key in ("location", "rotation", "scale")):
+            return obj.name
+        position = obj.pos
+        position = rt.Point3(position.x, position.y, position.z)
         if "rotation" in a:
             obj.rotation = h.to_euler_radians(rt, h.vec3(a["rotation"]))
         if "scale" in a:
             obj.scale = h.to_point3(rt, h.vec3(a["scale"], (1, 1, 1)))
+        obj.pos = h.to_point3(rt, h.vec3(a["location"])) if "location" in a else position
         return obj.name
 
     def move_object(self, a):
@@ -195,7 +198,10 @@ class GeometryMixin:
         obj = h.get_object(rt, a.get("object"))
         if obj is None:
             return "SKIP"
+        position = obj.pos
+        position = rt.Point3(position.x, position.y, position.z)
         obj.rotation = h.to_euler_radians(rt, h.vec3(a.get("delta"), (0, 0, 0)))
+        obj.pos = position
         return obj.name
 
     def scale_object(self, a):

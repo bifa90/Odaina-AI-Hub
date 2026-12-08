@@ -55,6 +55,12 @@ def main():
         if result != str(copy.name):
             raise RuntimeError(f"Adapter could not rotate the test instance: {result!r}")
         after_rotation = position_diagnostics(copy)
+        before_world = before_rotation["world_matrix_position"]
+        after_world = after_rotation["world_matrix_position"]
+        if any(abs(before - after) > 0.001 for before, after in zip(before_world, after_world)):
+            raise AssertionError(
+                f"Rotation changed world position: before {before_world}, after {after_world}"
+            )
         rt.select(rt.Array(*created))
         inventory = adapter.inventory(scope="selection", limit=300)
         if inventory["total"] != 2 or inventory["returned"] != 1:
@@ -64,6 +70,12 @@ def main():
         if item["instance_count"] != 2 or names != {str(box.name), str(copy.name)}:
             raise AssertionError(f"Instance count or names are incorrect: {item!r}")
         rotated = next(entry for entry in item["instances"] if entry["name"] == str(copy.name))
+        reported_position = rotated["transform"]["position"]
+        if reported_position is None or any(
+            abs(actual - reported) > 0.001
+            for actual, reported in zip(after_world, reported_position)
+        ):
+            raise AssertionError(f"Inventory position does not match world position: {reported_position!r}")
         rotation = rotated["transform"]["rotation"]
         if rotation is None or abs(rotation[2] - 1.571) > 0.01:
             raise AssertionError(f"Expected a 90-degree Z rotation in radians: {rotation!r}")
