@@ -52,6 +52,7 @@ class ReportManager:
         self._ensure_dirs()
         self.session_txt = self.reports_dir / f"session_{self.session_id}.txt"
         self.session_json = self.reports_dir / f"session_{self.session_id}.json"
+        self.event_log = self.reports_dir / f"session_{self.session_id}.jsonl"
         self.info(
             "SESSION",
             f"Started | {tool_name} v{version} | adapter={adapter_name or 'none'}",
@@ -68,6 +69,11 @@ class ReportManager:
         if extra:
             entry["extra"] = extra
         self.entries.append(entry)
+        try:
+            with self.event_log.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+        except OSError as exc:
+            logger.warning("Live event log write failed: %s", exc)
         if level == "error":
             self.errors.append(entry)
         elif level == "warning":

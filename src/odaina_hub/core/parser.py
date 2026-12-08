@@ -8,6 +8,10 @@ from pathlib import Path
 from .schema import PlanSchemaError, validate_plan
 
 
+def _reject_constant(value):
+    raise ValueError(f"Non-finite JSON number {value} is not allowed.")
+
+
 def parse_plan(source) -> dict:
     """Parse and validate a plan from a JSON string or an existing dict.
 
@@ -18,13 +22,15 @@ def parse_plan(source) -> dict:
         plan = source
     elif isinstance(source, str):
         try:
-            plan = json.loads(source)
+            plan = json.loads(source, parse_constant=_reject_constant)
         except json.JSONDecodeError as exc:
             raise PlanSchemaError(
                 f"Plan is not valid JSON ({exc.msg} at line {exc.lineno}, "
                 f"column {exc.colno}). Paste the raw JSON object the model "
                 "produced, without markdown fences."
             ) from exc
+        except ValueError as exc:
+            raise PlanSchemaError(f"Plan is not valid JSON: {exc} Use finite numbers and retry.") from exc
     else:
         raise PlanSchemaError(
             f"Cannot parse a plan from {type(source).__name__}. "

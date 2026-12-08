@@ -39,6 +39,15 @@ def build_prompt(adapter, skills, program, purpose, request, connectivity,
         knowledge=skills.build_knowledge_section(program, connectivity),
         refusal_instruction=skills.build_refusal_instruction(program),
         existing_scene=scene,
-        output_format={"step_1": "PLAN", "step_2": "SCRIPT", "language": adapter.language},
+        output_format={
+            "step_1": "PLAN: human-readable explanation of the proposed steps",
+            "step_2": "SCRIPT: JSON object with meta and steps; each step has title and actions",
+            "script_example": {"meta": {}, "steps": [{"title": "Example", "actions": [
+                {"action": "create_primitive", "primitive": "box", "name": "Example"}
+            ]}]},
+            "supported_actions": sorted(adapter.supported_actions),
+            "language": adapter.language,
+            "instruction": "Do not output executable code; SCRIPT must contain adapter actions as JSON.",
+        },
     )
     return prompt, status

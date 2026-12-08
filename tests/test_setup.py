@@ -9,6 +9,7 @@ from odaina_hub.core.skills_loader import SkillsLoader
 class Adapter:
     name = "Photoshop"
     language = "jsx"
+    supported_actions = {}
 
     def __init__(self, scene=None):
         self.scene = scene

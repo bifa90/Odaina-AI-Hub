@@ -54,8 +54,8 @@ def execute_action(action, adapter, report) -> str:
         return f"ERROR: {exc}"
 
 
-def execute_step(step, adapter, report, index=0) -> list[str]:
-    """Execute every action in one step. Returns the list of results."""
+def execute_step(step, adapter, report, index=0, stop_on_failure=False) -> list[str]:
+    """Execute actions in one step, optionally stopping on the first failure."""
     title = step.get("title", f"Step {index + 1}")
     actions = step.get("actions", [])
     report.info("STEP", f"#{index + 1} started", {"index": index, "status": "started"})
@@ -68,6 +68,8 @@ def execute_step(step, adapter, report, index=0) -> list[str]:
         results.append(result)
         if _is_failure(result):
             fail_count += 1
+            if stop_on_failure:
+                break
         else:
             success_count += 1
     report.log_step(index, title, time.time() - t0, success_count, fail_count)
