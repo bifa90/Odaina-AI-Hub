@@ -10,9 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Core (`src/odaina_hub/core/`): `registry`, `schema`, `parser`, `executor`,
-  `report`, `validator`, `prompt_builder`.
+  `report`, `validator`, `prompt_builder`, `skills_loader`.
 - `BaseAdapter` interface (`adapters/base.py`) and the in-memory `MockAdapter`.
-- Tests for the core and the mock adapter (43 passing).
+- 3ds Max adapter (`adapters/max_adapter/`) porting the original tool's
+  actions, with a Mock Mode (in-memory) fallback so it runs without 3ds Max.
+- `skills/max/` knowledge library (`SKILL.md`, `gotchas.md`,
+  `api_reference.md`, `examples/chair.md`, `SKILL_PACK.md`).
+- `SkillsLoader` (`core/skills_loader.py`): online/offline/unknown knowledge
+  sections, per-program refusal instruction, verbatim modify instruction,
+  and the 30k-char `SKILL_PACK` limit.
+- Tests for the core, the mock adapter, the 3ds Max adapter and the skills
+  loader (62 passing).
 - Project logo (`docs/assets/logo.svg`) in the README.
 
 ## [0.01.0] - 2026-12-08
