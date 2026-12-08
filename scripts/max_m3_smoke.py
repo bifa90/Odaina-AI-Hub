@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import traceback
 import uuid
@@ -15,9 +16,10 @@ def main():
     src = str(Path(__file__).resolve().parent.parent / "src")
     sys.path.insert(0, src)
     created = []
-    previous_selection = list(rt.selection)
+    previous_selection = None
     outcome = ""
     try:
+        previous_selection = list(rt.selection)
         from odaina_hub.adapters.max_adapter import MaxAdapter
 
         adapter = MaxAdapter()
@@ -58,17 +60,24 @@ def main():
                 rt.delete(obj)
             except Exception as exc:
                 cleanup_errors.append(str(exc))
-        try:
-            rt.clearSelection()
-            if previous_selection:
-                rt.select(rt.Array(*previous_selection))
-        except Exception as exc:
-            cleanup_errors.append(str(exc))
+        if previous_selection is not None:
+            try:
+                rt.clearSelection()
+                if previous_selection:
+                    rt.select(rt.Array(*previous_selection))
+            except Exception as exc:
+                cleanup_errors.append(str(exc))
         if cleanup_errors:
+            outcome = "FAIL: cleanup incomplete\n\n" + outcome
             outcome += "\n\nCleanup errors: " + "; ".join(cleanup_errors)
         if src in sys.path:
             sys.path.remove(src)
-    rt.messageBox(outcome, title="Odaina M3 Smoke Test")
+    output_path = os.environ.get("ODAINA_SMOKE_RESULT")
+    if output_path:
+        Path(output_path).write_text(outcome + "\n", encoding="utf-8")
+        print(outcome)
+    else:
+        rt.messageBox(outcome, title="Odaina M3 Smoke Test")
 
 
 main()
