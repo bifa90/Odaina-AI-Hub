@@ -17,6 +17,7 @@ from .materials import MaterialMixin
 from .mock import MockMixin
 from .modifiers import ModifierMixin
 from .organize import OrganizeMixin
+from .validation import validate_material_actions
 
 
 def _detect_rt():
@@ -115,6 +116,10 @@ class MaxAdapter(
                 r.register(action, required=required)(handler)
 
     # -- BaseAdapter API ----------------------------------------------------
+    def validate_plan_actions(self, plan):
+        """Report known Max-specific parameter mismatches."""
+        return validate_material_actions(plan)
+
     def snapshot(self) -> dict:
         if self._mock:
             return {

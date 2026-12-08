@@ -9,7 +9,13 @@ Used inline when the model cannot open the GitHub links.
 - Name every object explicitly and uniquely (ASCII); duplicates break
   `assign_material`.
 - Check material compatibility with the installed renderer and version.
-- One step per logical task; explicit `size: [w,h,d]` for absolute dims.
+- One step per logical task; explicit `size: [width_X,length_Y,height_Z]` for absolute dims.
+- For unrotated box primitives, size is [width_X, length_Y, height_Z];
+  location uses the base pivot, not the geometric centre. A cylinder uses
+  base-centre location and positive depth as height. Verify in the target Max.
+- For assembled objects, explicitly calculate contact surfaces and extents: a
+  leg top should meet the seat underside, and the back bottom should meet the
+  seat top; do not infer success from action execution alone.
 - Confirm scene units; adapter rotation vectors are in radians. Check renderer
   compatibility and existing object names. Review code and keep a backup.
 - Do not clear, overwrite, export or render unless explicitly requested.
@@ -28,7 +34,7 @@ Used inline when the model cannot open the GitHub links.
 - `add_modifier`/`create_material` SKIP → type may be unavailable → check
   the version and renderer and choose a compatible type.
 - Primitive at wrong scale → mixed scalar `size` + `scale` → pass explicit
-  `size: [w,h,d]`.
+  `size: [width_X,length_Y,height_Z]`.
 
 ## Action reference (name — key params)
 Geometry: `create_primitive`(primitive,name,location,size/radius/depth),
@@ -44,7 +50,15 @@ Modifiers: `add_modifier`(object,modifier), `remove_modifier`(object,modifier),
 `boolean_operation`(object,cutter,operation),
 `create_array_linear`(object,count,offset),
 `create_array_radial`(object,count,radius,center).
-Materials: `create_material`(material,type,base_color,metallic,roughness),
+Materials: `create_material`(material,type): Physical uses base_color, metallic,
+roughness; Standard uses diffuse, specular, glossiness, not those Physical fields.
+Architectural attempts diffuse, reflectivity, roughness; Multi is an unconfigured
+container. These constructors and setters may fail or silently ignore properties.
+User-supplied renderer/version are not detected. Physical is a material, not a
+renderer; native V-Ray, Corona and Arnold materials are not implemented. Unknown
+types fall back to Physical, so do not invent native types or claim equivalence.
+Check version, compatibility, actual properties and assignment in Max; explain
+limitations and ask before substituting. Do not change renderer unless requested.
 `assign_material`(object,material),
 `set_material_property`(material,property,value).
 Lights/Cameras: `create_light`(name,type,location,target,energy,color),

@@ -12,17 +12,22 @@ def _reject_constant(value):
     raise ValueError(f"Non-finite JSON number {value} is not allowed.")
 
 
-def parse_plan(source) -> dict:
-    """Parse and validate a plan from a JSON string or an existing dict.
+def _unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key {key!r} is not allowed.")
+        result[key] = value
+    return result
 
-    Returns the plan dict. Raises PlanSchemaError with a clear message when
-    the JSON is malformed or the structure is invalid.
-    """
+
+def parse_json(source):
+    """Parse strict JSON without discarding duplicate keys or non-finite values."""
     if isinstance(source, dict):
         plan = source
     elif isinstance(source, str):
         try:
-            plan = json.loads(source, parse_constant=_reject_constant)
+            plan = json.loads(source, parse_constant=_reject_constant, object_pairs_hook=_unique_keys)
         except json.JSONDecodeError as exc:
             raise PlanSchemaError(
                 f"Plan is not valid JSON ({exc.msg} at line {exc.lineno}, "
@@ -30,13 +35,19 @@ def parse_plan(source) -> dict:
                 "produced, without markdown fences."
             ) from exc
         except ValueError as exc:
-            raise PlanSchemaError(f"Plan is not valid JSON: {exc} Use finite numbers and retry.") from exc
+            raise PlanSchemaError(f"Plan is not valid JSON: {exc} Correct the JSON and retry.") from exc
     else:
         raise PlanSchemaError(
             f"Cannot parse a plan from {type(source).__name__}. "
             "Expected a JSON string or a dict — paste the plan JSON."
         )
 
+    return plan
+
+
+def parse_plan(source) -> dict:
+    """Parse and structurally validate a plan, raising for all schema errors."""
+    plan = parse_json(source)
     errors = validate_plan(plan)
     if errors:
         raise PlanSchemaError("Invalid plan:\n- " + "\n- ".join(errors))

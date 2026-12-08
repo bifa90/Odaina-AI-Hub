@@ -61,4 +61,19 @@ compatible type. Report the failure rather than assuming support.
 **Error:** A created primitive ends up at the wrong scale.
 **Why:** `create_primitive` accepts either an absolute `size` list or a
 scalar `size` combined with `scale`; mixing them is ambiguous.
-**Fix:** Pass an explicit `size: [w, h, d]` list for absolute dimensions.
+**Fix:** Pass an explicit `size: [width_X, length_Y, height_Z]` list for absolute dimensions.
+
+### Standard material with Physical-only parameters
+**Error:** Standard material ignores `base_color`, `metallic`, or `roughness`.
+**Why:** The adapter handles these fields for Physical materials, not Standard.
+**Fix:** Use `diffuse` for Standard color; use a compatible Physical material
+if its properties are required. Verify assignment and appearance in Max.
+
+### Renderer preferences versus implemented material classes
+**Error:** A renderer name is treated as proof its native material is supported.
+**Why:** Renderer/version are user-supplied and not detected; this adapter does
+not create native V-Ray, Corona or Arnold materials. Unknown types fall back to
+Physical. Physical is a material model, not a renderer.
+**Fix:** Use only the adapter's documented types and fields, verify compatibility
+and actual assignment in the target Max/renderer version, and ask before
+substituting an alternative. Do not switch the scene renderer unless requested.

@@ -8,6 +8,7 @@ builder asks the model to produce:
 
 from __future__ import annotations
 
+import math
 import re
 
 MAX_STEPS = 200
@@ -20,7 +21,8 @@ class PlanSchemaError(ValueError):
 
 
 def _is_number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and (not isinstance(value, float) or math.isfinite(value)))
 
 
 def validate_plan(plan) -> list[str]:
@@ -94,7 +96,9 @@ def _check_action_fields(action: dict, where: str, errors: list[str]) -> None:
     """Validate well-known fields (object names ASCII, coordinates numeric)."""
     for key in ("name", "object", "target", "cutter", "material", "layer"):
         value = action.get(key)
-        if isinstance(value, str) and value and not _ASCII_NAME.match(value):
+        if value is not None and not isinstance(value, str):
+            errors.append(f"{where}.{key} must be a text name, got {type(value).__name__}.")
+        elif isinstance(value, str) and value and not _ASCII_NAME.match(value):
             errors.append(
                 f"{where}.{key} = {value!r} is not ASCII. "
                 "Object names must be ASCII only (letters, digits, '_', ' ', '.', '-')."
