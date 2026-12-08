@@ -28,7 +28,7 @@ def test_ui_validation_invalidation_and_execution(tmp_path, monkeypatch):
     window.request.setPlainText("Create a seat")
     window._generate()
     assert "SCRIPT" in window.prompt.toPlainText()
-    window.plan_text.setPlainText("Create a seat")
+    assert not hasattr(window, "plan_text")
     window.script_text.setPlainText(json.dumps({"steps": [{"title": "Seat", "actions": [
         {"action": "create_primitive", "primitive": "box", "name": "Seat"}
     ]}]}))
@@ -36,6 +36,11 @@ def test_ui_validation_invalidation_and_execution(tmp_path, monkeypatch):
     assert window.insert_button.isEnabled()
     window._insert()
     assert window.tree.topLevelItemCount() == 1
+    from odaina_hub.ui.qt import QtCore
+    window._set_all_checked(True)
+    assert window.tree.topLevelItem(0).checkState(0) == QtCore.Qt.Checked
+    window._set_all_checked(False)
+    assert window.tree.topLevelItem(0).checkState(0) == QtCore.Qt.Unchecked
     monkeypatch.setattr(QtWidgets.QMessageBox, "question", lambda *args: QtWidgets.QMessageBox.Yes)
     window._run("next")
     assert "Seat" in adapter._scene

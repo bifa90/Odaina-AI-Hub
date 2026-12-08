@@ -27,10 +27,17 @@ class Workflow:
         self.completed.clear()
 
     def check(self, plan_text, script_text):
-        """Check human PLAN and JSON SCRIPT; return severity findings."""
+        """Compatibility entry point for callers validating both inputs."""
+        return self._check(script_text, plan_text=plan_text, require_plan=True)
+
+    def check_script(self, script_text):
+        """Validate JSON after the user reviews the plan outside the tool."""
+        return self._check(script_text)
+
+    def _check(self, script_text, plan_text=None, require_plan=False):
         self.invalidate()
         findings = []
-        if not isinstance(plan_text, str) or not plan_text.strip():
+        if require_plan and (not isinstance(plan_text, str) or not plan_text.strip()):
             findings.append({"severity": "critical", "line": 0,
                              "message": "PLAN is empty.", "hint": "Paste the human-readable PLAN."})
         try:

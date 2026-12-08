@@ -74,3 +74,11 @@ def test_non_boolean_consent_is_rejected():
     with pytest.raises(ValueError, match="explicit"):
         make(adapter, inventory_approved="yes")
     assert not adapter.calls
+
+
+def test_model_is_asked_to_wait_for_plan_approval():
+    prompt, _ = make(Adapter(), purpose="create")
+    format_spec = prompt["output_format"]
+    assert "Do not emit SCRIPT or JSON yet" in format_spec["step_1"]
+    assert "explicitly approves in a later message" in format_spec["step_2"]
+    assert "base pivot" in format_spec["coordinate_contract"]

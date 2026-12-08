@@ -87,3 +87,15 @@ def test_live_event_log_written_before_report_save(workflow):
     lines = workflow.report.event_log.read_text(encoding="utf-8").splitlines()
     assert any(json.loads(line)["category"] == "VALIDATION" for line in lines)
     assert not workflow.report.session_json.exists()
+
+
+def test_script_only_handoff_does_not_require_plan_in_tool(workflow):
+    assert workflow.check_script(script()) == []
+    assert workflow.insert()["steps"][0]["title"] == "Seat"
+    assert workflow.run_step(0) == ["Seat"]
+
+
+def test_script_only_still_blocks_invalid_json(workflow):
+    assert any(f["severity"] == "critical" for f in workflow.check_script("bad"))
+    with pytest.raises(RuntimeError):
+        workflow.insert()

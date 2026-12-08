@@ -75,9 +75,9 @@ class StageMixin:
     def _build_validation(self):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
-        layout.addWidget(QtWidgets.QLabel("PLAN — human-readable explanation"))
-        self.plan_text = QtWidgets.QPlainTextEdit()
-        layout.addWidget(self.plan_text)
+        label = QtWidgets.QLabel("Review and approve the PLAN in the model conversation first. Paste only the resulting SCRIPT JSON here.")
+        label.setWordWrap(True)
+        layout.addWidget(label)
         layout.addWidget(QtWidgets.QLabel("SCRIPT — JSON object with steps and actions (no executable code)"))
         self.script_text = QtWidgets.QPlainTextEdit()
         layout.addWidget(self.script_text)
@@ -97,7 +97,6 @@ class StageMixin:
         btn = QtWidgets.QPushButton("Copy validation notes")
         btn.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.findings.toPlainText()))
         layout.addWidget(btn)
-        self.plan_text.textChanged.connect(self._edited)
         self.script_text.textChanged.connect(self._edited)
         self.tabs.addTab(page, "2 · Validate")
 
@@ -106,12 +105,12 @@ class StageMixin:
         self.insert_button.setEnabled(False)
         self.tree.clear()
         self.findings.setPlainText("Input changed. Validate again before insertion or execution.")
-        self.report.info("EDIT", "Plan or script changed; validation invalidated")
+        self.report.info("EDIT", "Script changed; validation invalidated")
         self._refresh_log()
 
     def _validate(self):
         self.tree.clear()
-        findings = self.workflow.check(self.plan_text.toPlainText(), self.script_text.toPlainText())
+        findings = self.workflow.check_script(self.script_text.toPlainText())
         text = "\n".join(f"{f['severity'].upper()} line {f['line']}: {f['message']} {f['hint']}" for f in findings)
         self.findings.setPlainText(text or "No findings. Review actions manually; this is not a safety guarantee.")
         self.insert_button.setEnabled(not any(f["severity"] == "critical" for f in findings))
@@ -141,6 +140,14 @@ class StageMixin:
         self.tree = QtWidgets.QTreeWidget()
         self.tree.setHeaderLabels(["Steps and actions"])
         layout.addWidget(self.tree)
+        selection = QtWidgets.QHBoxLayout()
+        select_all = QtWidgets.QPushButton("Select all remaining")
+        select_all.clicked.connect(lambda: self._set_all_checked(True))
+        clear_all = QtWidgets.QPushButton("Clear selection")
+        clear_all.clicked.connect(lambda: self._set_all_checked(False))
+        selection.addWidget(select_all)
+        selection.addWidget(clear_all)
+        layout.addLayout(selection)
         row = QtWidgets.QHBoxLayout()
         for label, mode in (("Next step", "next"), ("Checked steps", "checked"), ("All remaining", "all")):
             btn = QtWidgets.QPushButton(label)
@@ -153,6 +160,13 @@ class StageMixin:
         self.log.setReadOnly(True)
         layout.addWidget(self.log)
         self.tabs.addTab(page, "3 · Execute")
+
+    def _set_all_checked(self, checked):
+        for index in range(self.tree.topLevelItemCount()):
+            state = QtCore.Qt.Checked if checked and index not in self.workflow.completed else QtCore.Qt.Unchecked
+            self.tree.topLevelItem(index).setCheckState(0, state)
+        self.report.info("SELECTION", "Selected remaining steps" if checked else "Cleared selection")
+        self._refresh_log()
 
     def _run(self, mode):
         indexes = [i for i in range(self.tree.topLevelItemCount()) if i not in self.workflow.completed]
