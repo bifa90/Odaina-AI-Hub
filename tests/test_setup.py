@@ -82,3 +82,10 @@ def test_model_is_asked_to_wait_for_plan_approval():
     assert "Do not emit SCRIPT or JSON yet" in format_spec["step_1"]
     assert "explicitly approves in a later message" in format_spec["step_2"]
     assert "base pivot" in format_spec["coordinate_contract"]
+
+
+def test_prompt_requests_single_json_fenced_block_after_approval():
+    prompt, _ = make(Adapter(), purpose="create")
+    step = prompt["output_format"]["step_2"]
+    assert "fenced code block tagged json" in step
+    assert "no other code blocks" in step

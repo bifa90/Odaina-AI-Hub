@@ -78,7 +78,7 @@ class StageMixin:
         label = QtWidgets.QLabel("Review and approve the PLAN in the model conversation first. Paste only the resulting SCRIPT JSON here.")
         label.setWordWrap(True)
         layout.addWidget(label)
-        layout.addWidget(QtWidgets.QLabel("SCRIPT — JSON object with steps and actions (no executable code)"))
+        layout.addWidget(QtWidgets.QLabel("SCRIPT — paste the JSON code block or raw JSON (no executable code)"))
         self.script_text = QtWidgets.QPlainTextEdit()
         layout.addWidget(self.script_text)
         row = QtWidgets.QHBoxLayout()

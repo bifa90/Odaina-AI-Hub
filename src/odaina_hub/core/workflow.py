@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import re
 
 from .executor import execute_step
 from .parser import parse_json
 from .schema import PlanSchemaError, validate_plan as validate_schema
+from .script_input import extract_script
 from .validator import has_critical, validate_plan
 
 
@@ -41,15 +41,13 @@ class Workflow:
         if require_plan and (not isinstance(plan_text, str) or not plan_text.strip()):
             findings.append({"severity": "critical", "line": 0,
                              "message": "PLAN is empty.", "hint": "Paste the human-readable PLAN."})
-        text = script_text
-        if isinstance(text, str):
-            text, removed = re.subn(r"\A\s*SCRIPT\s*:\s*", "", text, count=1, flags=re.IGNORECASE)
-            if removed:
-                findings.append({"severity": "info", "line": 0,
-                                 "message": "Removed the leading SCRIPT: label for JSON validation.",
-                                 "hint": "The inserted snapshot contains only the parsed JSON."})
         parsed_ok = False
         try:
+            text, notice = extract_script(script_text)
+            if notice:
+                findings.append({"severity": "warning" if notice.startswith("Text outside") else "info",
+                                 "line": 0, "message": notice,
+                                 "hint": "Review the omitted text; only parsed JSON will be inserted."})
             parsed = parse_json(text)
             parsed_ok = True
         except PlanSchemaError as exc:

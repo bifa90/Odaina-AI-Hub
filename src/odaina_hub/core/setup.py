@@ -45,10 +45,10 @@ def build_prompt(adapter, skills, program, purpose, request, connectivity,
                 "Ask the user to approve or request changes, then stop. Do not emit SCRIPT or JSON yet."
             ),
             "step_2": (
-                "Only after the user explicitly approves in a later message, reply with one raw "
-                "JSON object with meta and steps; each step has title and actions. "
-                "Output only the JSON object, with no SCRIPT label, markdown fence or prose. "
-                "If changes are requested, revise the plan and ask again."
+                "Only after the user explicitly approves in a later message, return one JSON "
+                "object with meta and steps; each step has title and actions. Put the entire "
+                "JSON object inside exactly one fenced code block tagged json, with no other "
+                "code blocks. If changes are requested, revise the plan and ask again."
             ),
             "script_example": {"meta": {}, "steps": [{"title": "Example", "actions": [
                 {"action": "create_primitive", "primitive": "box", "name": "Example"}

@@ -157,3 +157,30 @@ def test_malformed_action_types_and_nonfinite_fields_are_reported_without_crash(
     assert "location" in messages
     with pytest.raises(RuntimeError):
         workflow.insert()
+
+
+def test_fenced_json_with_label_and_prose_is_extracted(workflow):
+    text = "SCRIPT:\n```json\n" + script() + "\n```\nExplanation."
+    findings = workflow.check_script(text)
+    assert not any(f["severity"] == "critical" for f in findings)
+    assert any("outside" in f["message"] for f in findings)
+    assert workflow.insert()["steps"][0]["actions"][0]["name"] == "Seat"
+
+
+def test_bare_fenced_json_and_raw_json_both_work(workflow):
+    for text in ("```\n" + script() + "\n```", "```JSON\r\n" + script() + "\r\n```", script()):
+        assert not any(f["severity"] == "critical" for f in workflow.check_script(text))
+        workflow.insert()
+
+
+def test_incomplete_multiple_or_wrong_language_fences_are_rejected(workflow):
+    for text in ("```json\n" + script(),
+                 "```json\n" + script() + "\n```\n```json\n" + script() + "\n```",
+                 "```python\n" + script() + "\n```"):
+        assert any(f["severity"] == "critical" for f in workflow.check_script(text))
+        with pytest.raises(RuntimeError):
+            workflow.insert()
+
+
+def test_extra_text_with_no_fence_is_not_silently_discarded(workflow):
+    assert any(f["severity"] == "critical" for f in workflow.check_script("Here is the script:\n" + script()))
