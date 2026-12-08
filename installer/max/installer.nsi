@@ -33,6 +33,10 @@ Function CheckMacroDir
 FunctionEnd
 
 Section "Install"
+    IfFileExists "$MacroDir\*.*" macro_dir_ok
+    SetErrorLevel 2
+    Abort "3ds Max usermacros folder does not exist. Start Max and select its folder."
+    macro_dir_ok:
     SetOutPath "$INSTDIR"
     File /r "..\..\build\max-payload\*"
     SetOutPath "$MacroDir"
@@ -41,6 +45,7 @@ Section "Install"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OdainaAIHub" "DisplayName" "Odaina AI Hub 0.1.0r1 Experimental"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OdainaAIHub" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+    IfSilent +2
     MessageBox MB_OK "Installed for this Windows account. Restart 3ds Max. In Customize User Interface, use category Odaina AI Hub to add the command. This build is experimental and unsigned."
 SectionEnd
 

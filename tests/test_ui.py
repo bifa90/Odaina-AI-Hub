@@ -9,6 +9,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
     from odaina_hub.ui.qt import QtWidgets
 except ImportError:
+    if os.environ.get("ODAINA_REQUIRE_QT") == "1":
+        raise
     QtWidgets = None
 
 pytestmark = pytest.mark.skipif(QtWidgets is None, reason="Qt runtime libraries unavailable")
